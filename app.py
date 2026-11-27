@@ -132,7 +132,7 @@ def login():
             session['teacher_id'] = teacher.id
             session['teacher_name'] = teacher.name
             session['teacher_username'] = teacher.username
-            flash(f'{teacher.name} عزیز، خوش آمدید 👋', 'ok')
+            flash(f'{teacher.name} عزیز، خوش آمدید', 'ok')
             return redirect(url_for('panel'))
         flash('نام کاربری یا رمز عبور اشتباه است.', 'err')
     return render_template('login.html')
@@ -340,7 +340,7 @@ def create_quiz():
                 ))
 
             db.session.commit()
-            flash('آزمون با موفقیت ساخته شد ✅ لینک آزمون آماده است.', 'ok')
+            flash('آزمون با موفقیت ساخته شد. لینک آزمون آماده است.', 'ok')
             return redirect(url_for('quiz_detail', token=quiz.token))
             
     return render_template('create_quiz.html', quiz=None, questions_data=None, prefill={
@@ -553,9 +553,9 @@ def duplicate_quiz(token):
     
     db.session.commit()
     if missing_images:
-        flash(f'آزمون کپی شد. ⚠️ توجه: برای {missing_images} سوال، فایل تصویر روی دیسک پیدا نشد و بدون تصویر کپی شد.', 'err')
+        flash(f'آزمون کپی شد. توجه: برای {missing_images} سوال، فایل تصویر روی دیسک پیدا نشد و بدون تصویر کپی شد.', 'err')
     else:
-        flash('آزمون با موفقیت کپی شد و اکنون قابل ویرایش است. ✅', 'ok')
+        flash('آزمون با موفقیت کپی شد و اکنون قابل ویرایش است.', 'ok')
     return redirect(url_for('edit_quiz', token=new_token))
 
 @app.route('/teacher/quiz/<token>')
@@ -714,12 +714,12 @@ def take_quiz(token):
     try:
         quiz = db.session.query(Quiz).filter(Quiz.token == token).options(joinedload(Quiz.questions)).first_or_404()
     except NotFound:
-        return render_template('message.html', icon='🔍', title='آزمون پیدا نشد',
+        return render_template('message.html', icon='bi-search', title='آزمون پیدا نشد',
                                text='لینک آزمون نامعتبر است یا این آزمون حذف شده است.',
                                back_label='بازگشت به صفحه اصلی', back_url=url_for('index')), 404
 
     if quiz.is_locked:
-        return render_template('message.html', icon='🔒', title='آزمون قفل است',
+        return render_template('message.html', icon='bi-lock-fill', title='آزمون قفل است',
                                text='این آزمون در حال حاضر قفل است و امکان شرکت در آن وجود ندارد.',
                                back_label='بازگشت به صفحه اصلی', back_url=url_for('index')), 403
 
@@ -965,23 +965,23 @@ def delete_account():
 
 @app.errorhandler(404)
 def err404(e):
-    return render_template('message.html', icon='🔍', title='پیدا نشد', text='صفحه‌ای که دنبالش هستید وجود ندارد.', back_label='بازگشت', back_url=url_for('index')), 404
+    return render_template('message.html', icon='bi-search', title='پیدا نشد', text='صفحه‌ای که دنبالش هستید وجود ندارد.', back_label='بازگشت', back_url=url_for('index')), 404
 
 @app.errorhandler(403)
 def err403(e):
-    return render_template('message.html', icon='⛔', title='دسترسی غیرمجاز', text='شما اجازه دسترسی به این صفحه را ندارید.', back_label='بازگشت به پنل', back_url=url_for('panel')), 403
+    return render_template('message.html', icon='bi-slash-circle-fill', title='دسترسی غیرمجاز', text='شما اجازه دسترسی به این صفحه را ندارید.', back_label='بازگشت به پنل', back_url=url_for('panel')), 403
 
 @app.errorhandler(CSRFError)
 def err_csrf(e):
-    return render_template('message.html', icon='🛡️', title='خطای امنیتی', text='توکن امنیتی نامعتبر است.', back_label='بازگشت', back_url=url_for('index')), 400
+    return render_template('message.html', icon='bi-shield-fill-check', title='خطای امنیتی', text='توکن امنیتی نامعتبر است.', back_label='بازگشت', back_url=url_for('index')), 400
 
 @app.errorhandler(500)
 def err500(e):
-    return render_template('message.html', icon='💥', title='خطای سرور', text='مشکلی پیش آمد. لطفاً دوباره تلاش کنید.', back_label='بازگشت به صفحه اصلی', back_url=url_for('index')), 500
+    return render_template('message.html', icon='bi-x-octagon-fill', title='خطای سرور', text='مشکلی پیش آمد. لطفاً دوباره تلاش کنید.', back_label='بازگشت به صفحه اصلی', back_url=url_for('index')), 500
 
 @app.errorhandler(413)
 def err413(e):
-    return render_template('message.html', icon='🖼️', title='حجم فایل بیش از حد مجاز است', text='هر تصویر حداکثر ۵ مگابایت و حجم کل بارگذاری حداکثر ۱۰ مگابایت مجاز است.', back_label='بازگشت به صفحه اصلی', back_url=url_for('index')), 413
+    return render_template('message.html', icon='bi-image', title='حجم فایل بیش از حد مجاز است', text='هر تصویر حداکثر ۵ مگابایت و حجم کل بارگذاری حداکثر ۱۰ مگابایت مجاز است.', back_label='بازگشت به صفحه اصلی', back_url=url_for('index')), 413
 
 
 with app.app_context():

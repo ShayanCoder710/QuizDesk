@@ -675,7 +675,8 @@ body.light-theme .btn-app:hover {
 }
 
 .opt-line input[type=radio]:checked+.radio-dot::after {
-    content: '✓';
+    content: '\f633';
+    font-family: 'bootstrap-icons';
     position: absolute;
     inset: 0;
     display: flex;

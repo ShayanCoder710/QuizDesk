@@ -9,22 +9,22 @@
             <p class="brand-sub">آزمون چهارگزینه‌ای</p>
         </div>
 
-        <h2 class="student-quiz-title">📝 {{ quiz.title }}</h2>
+        <h2 class="student-quiz-title"><i class="bi bi-pencil-square"></i> {{ quiz.title }}</h2>
 
         <div class="chips" style="justify-content:center; margin-bottom:16px;">
             <span class="chip">⏱ زمان: {{ quiz.time_limit|fa }} دقیقه</span>
-            <span class="chip">📚 تعداد سوالات: {{ quiz.questions|length|fa }}</span>
-            {% if quiz.shuffle_questions %}<span class="chip hot">🔀 ترتیب تصادفی</span>{% endif %}
+            <span class="chip"><i class="bi bi-journals"></i> تعداد سوالات: {{ quiz.questions|length|fa }}</span>
+            {% if quiz.shuffle_questions %}<span class="chip hot"><i class="bi bi-shuffle"></i> ترتیب تصادفی</span>{% endif %}
             {% if quiz.show_answers %}
                 <span class="chip" style="background: rgba(74, 222, 128, 0.1); color: var(--ok); border-color: rgba(74, 222, 128, 0.3);">
-                    ✅ پس از اتمام آزمون، پاسخ صحیح نمایش داده می‌شود
+                    <i class="bi bi-check-circle-fill"></i> پس از اتمام آزمون، پاسخ صحیح نمایش داده می‌شود
                 </span>
             {% endif %}
         </div>
 
         <div class="exam-hint">
-            ⚠️ بعد از شروع، تایمر متوقف نمی‌شود و رفرش صفحه زمان را از بین نمی‌برد.<br>
-            ⚠️ اگر در حین آزمون از این تب خارج شوید، برای شما <b>اخطار</b> ثبت می‌شود و معلم آن را می‌بیند.
+            <i class="bi bi-exclamation-triangle-fill"></i> بعد از شروع، تایمر متوقف نمی‌شود و رفرش صفحه زمان را از بین نمی‌برد.<br>
+            <i class="bi bi-exclamation-triangle-fill"></i> اگر در حین آزمون از این تب خارج شوید، برای شما <b>اخطار</b> ثبت می‌شود و معلم آن را می‌بیند.
         </div>
 
         <form method="post" novalidate>
@@ -47,7 +47,7 @@
             
             <button type="submit" class="btn btn-primary btn-lg btn-block"
                     onclick="return confirm('با شروع آزمون، تایمر آغاز می‌شود و قابل توقف نیست. شروع می‌کنید؟');">
-                🚀 شروع آزمون
+                <i class="bi bi-rocket-takeoff"></i> شروع آزمون
             </button>
         </form>
     </div>

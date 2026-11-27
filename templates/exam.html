@@ -6,10 +6,10 @@
 
     <div class="exam-top card">
         <div>
-            <div class="exam-title">📝 {{ quiz.title }}</div>
+            <div class="exam-title"><i class="bi bi-pencil-square"></i> {{ quiz.title }}</div>
             <div class="exam-sub">
                 {{ sub.first_name }} {{ sub.last_name }} · کلاس {{ sub.class_no|fa }}
-                · <span class="warn-chip">⚠ اخطارها: <span id="warn-count">{{ sub.warnings|fa }}</span></span>
+                · <span class="warn-chip"><i class="bi bi-exclamation-triangle"></i> اخطارها: <span id="warn-count">{{ sub.warnings|fa }}</span></span>
             </div>
         </div>
         <div class="timer-box" id="timer-box">
@@ -29,7 +29,7 @@
     </div>
 
     <div class="exam-hint">
-        🔒 امکان کپی کردن متن وجود ندارد   <b>|</b>   با هر خروج از این تب برای شما اخطار ثبت میشود و معلم هم میتواند آن را ببنید   <b>|</b>  با اتمام زمان، پاسخ‌ها خودکار ثبت می‌شوند 
+        <i class="bi bi-lock-fill"></i> امکان کپی کردن متن وجود ندارد   <b>|</b>   با هر خروج از این تب برای شما اخطار ثبت میشود و معلم هم میتواند آن را ببنید   <b>|</b>  با اتمام زمان، پاسخ‌ها خودکار ثبت می‌شوند 
     </div>
 
     <form id="exam-form" method="post" action="{{ url_for('take_submit', token=quiz.token) }}">
@@ -65,7 +65,7 @@
 
         <button type="submit" class="btn btn-primary btn-lg btn-block"
             onclick="return confirm('آیا از ثبت نهایی پاسخ‌ها مطمئن هستید؟ بعد از ثبت امکان تغییر نیست.');">
-            ✅ ثبت نهایی پاسخ‌ها
+            <i class="bi bi-check-circle-fill"></i> ثبت نهایی پاسخ‌ها
         </button>
     </form>
 </div>

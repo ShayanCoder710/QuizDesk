@@ -13,17 +13,17 @@
 
 <div class="shell" style="padding-bottom:50px;">
     <div class="card form-card">
-        <h2 class="card-title">🎯 {{ quiz.title }}</h2>
+        <h2 class="card-title"><i class="bi bi-bullseye"></i> {{ quiz.title }}</h2>
         <div class="chips" style="margin-bottom:8px;">
             <span class="chip">⏱ {{ quiz.time_limit|fa }} دقیقه</span>
-            <span class="chip">📚 {{ quiz.questions|length|fa }} سوال</span>
-            <span class="chip" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; border-color: rgba(251, 191, 36, 0.3);">⭐ حداکثر نمره: {{ max_score|fa }}</span>
-            <span class="chip">👥 {{ done_count|fa }} شرکت‌کننده</span>
+            <span class="chip"><i class="bi bi-journals"></i> {{ quiz.questions|length|fa }} سوال</span>
+            <span class="chip" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; border-color: rgba(251, 191, 36, 0.3);"><i class="bi bi-star-fill"></i> حداکثر نمره: {{ max_score|fa }}</span>
+            <span class="chip"><i class="bi bi-people"></i> {{ done_count|fa }} شرکت‌کننده</span>
             {% if quiz.shuffle_questions %}<span class="chip hot"> ترتیب تصادفی فعال</span>{% endif %}
             {% if quiz.show_answers %}
-                <span class="chip" style="background: rgba(74, 222, 128, 0.1); color: var(--ok); border-color: rgba(74, 222, 128, 0.3);">✅ نمایش پاسخ فعال</span>
+                <span class="chip" style="background: rgba(74, 222, 128, 0.1); color: var(--ok); border-color: rgba(74, 222, 128, 0.3);"><i class="bi bi-check-circle-fill"></i> نمایش پاسخ فعال</span>
             {% else %}
-                <span class="chip">🔒 پاسخ‌ها مخفی</span>
+                <span class="chip"><i class="bi bi-lock-fill"></i> پاسخ‌ها مخفی</span>
             {% endif %}
         </div>
 
@@ -38,7 +38,7 @@
         </div>
 
         <div class="back-row">
-            <a class="btn btn-ghost" href="{{ url_for('quiz_results', token=quiz.token) }}">📊 مشاهده نتایج</a>
+            <a class="btn btn-ghost" href="{{ url_for('quiz_results', token=quiz.token) }}"><i class="bi bi-bar-chart-fill"></i> مشاهده نتایج</a>
             <form method="post" action="{{ url_for('delete_quiz', token=quiz.token) }}"
                 onsubmit="return confirm('آیا از حذف این آزمون مطمئن هستید؟');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -55,7 +55,7 @@
 
                 <div class="q-header">
                     <span class="q-num-badge">سوال {{ loop.index|fa }}</span>
-                    <span class="q-score-badge">⭐ {{ q.score|fa }} نمره</span>
+                    <span class="q-score-badge"><i class="bi bi-star-fill"></i> {{ q.score|fa }} نمره</span>
                 </div>
 
                 <div class="q-text-content">
@@ -107,7 +107,7 @@
         var inp = document.getElementById('quiz-link');
         var btn = this;
         var copied = function () {
-            btn.textContent = '✓ کپی شد';
+            btn.innerHTML = '<i class="bi bi-check-lg"></i> کپی شد';
             setTimeout(function () { btn.textContent = 'کپی لینک'; }, 1800);
         };
         var fallback = function () {

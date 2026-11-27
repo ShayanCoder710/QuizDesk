@@ -13,7 +13,7 @@
 </header>
 
 <a href="https://ble.ir/ShayanCoder710" target="_blank" class="support-card">
-    <div class="support-icon">🛠️</div>
+    <div class="support-icon"><i class="bi bi-tools"></i></div>
     <div class="support-content">
         <span class="support-title">پشتیبانی و گزارش باگ</span>
         <span class="support-desc">در صورت مشاهده هرگونه مشکل از طریق بله به ما پیام دهید</span>
@@ -25,7 +25,7 @@
     
     <div class="settings-card">
         <div class="settings-header">
-            <span class="settings-icon">👤</span>
+            <span class="settings-icon"><i class="bi bi-person"></i></span>
             <div>
                 <h3 class="settings-title">اطلاعات حساب</h3>
                 <p class="settings-subtitle">مشخصات حساب کاربری شما</p>
@@ -43,7 +43,7 @@
 
     <div class="settings-card">
         <div class="settings-header">
-            <span class="settings-icon">🔒</span>
+            <span class="settings-icon"><i class="bi bi-lock-fill"></i></span>
             <div>
                 <h3 class="settings-title">تغییر رمز عبور</h3>
                 <p class="settings-subtitle">در صورتی که رمز شما ساده است یا لو رفته است آن را عوض کنید</p>
@@ -74,7 +74,7 @@
 
     <div class="settings-card danger-zone">
         <div class="settings-header">
-            <span class="settings-icon">⚠️</span>
+            <span class="settings-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>
             <div>
                 <h3 class="settings-title" style="color: var(--err);">حذف دائمی حساب</h3>
                 <p class="settings-subtitle">این عمل غیرقابل بازگشت است</p>
@@ -99,7 +99,7 @@
             </div>
             
             <button type="button" class="btn btn-danger btn-block" id="delete-btn">
-                🗑️ حذف دائمی حساب کاربری
+                <i class="bi bi-trash-fill"></i> حذف دائمی حساب کاربری
             </button>
         </form>
     </div>
@@ -119,7 +119,7 @@ document.getElementById('delete-btn').addEventListener('click', function () {
         return;
     }
     
-    if (confirm('⚠️ آیا واقعاً مطمئن هستید؟\n\nاین عمل غیرقابل بازگشت است و تمام اطلاعات شما برای همیشه پاک خواهد شد.')) {
+    if (confirm('آیا واقعاً مطمئن هستید؟\n\nاین عمل غیرقابل بازگشت است و تمام اطلاعات شما برای همیشه پاک خواهد شد.')) {
         document.getElementById('delete-form').submit();
     }
 });

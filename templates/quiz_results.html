@@ -15,7 +15,7 @@
 <div class="shell" style="padding-bottom:50px;">
     <div class="page-head">
         <div>
-            <h1 class="page-title">📊 نتایج آزمون «{{ quiz.title }}»</h1>
+            <h1 class="page-title"><i class="bi bi-bar-chart-fill"></i> نتایج آزمون «{{ quiz.title }}»</h1>
             <p class="page-sub" style="font-size: 15px;">
                 حداکثر نمره آزمون: <b>{{ max_score|fa }}</b>
                 میانگین نمره: <b>{{ avg|fa }}</b> از {{ max_score|fa }}
@@ -84,7 +84,7 @@
                                 <td><span class="badge badge-score">{{ s.score|fa }} از {{ max_score|fa }}</span></td>
                                 <td>
                                     {% if s.warnings %}
-                                        <span class="badge badge-warn">⚠ {{ s.warnings|fa }} اخطار</span>
+                                        <span class="badge badge-warn"><i class="bi bi-exclamation-triangle"></i> {{ s.warnings|fa }} اخطار</span>
                                     {% else %}
                                         <span class="badge badge-ok">بدون اخطار</span>
                                     {% endif %}
@@ -100,14 +100,14 @@
             </div>
         {% else %}
             <div class="empty">
-                <span class="big">🔍</span>
+                <span class="big"><i class="bi bi-search"></i></span>
                 <p>هیچ دانش‌آموزی با این فیلترها پیدا نشد. فیلترها را تغییر دهید یا پاک کنید.</p>
             </div>
         {% endif %}
 
     {% else %}
         <div class="empty">
-            <span class="big">📭</span>
+            <span class="big"><i class="bi bi-inbox"></i></span>
             <p>هنوز کسی در این آزمون شرکت نکرده است.</p>
         </div>
     {% endif %}

@@ -11,6 +11,7 @@
     <meta name="description" content="{% block meta_desc %}ساخت آزمون آنلاین چهارگزینه‌ای با QuizDesk{% endblock %}">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ mtime }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-icons/bootstrap-icons.min.css') }}?v={{ mtime }}">
     {% block head %}{% endblock %}
 </head>
 
@@ -43,7 +44,7 @@
     {% block content %}{% endblock %}
 
     <button type="button" class="theme-toggle-btn" id="theme-toggle" title="تغییر تم">
-        <span id="theme-icon">🌓</span>
+        <i id="theme-icon" class="bi bi-circle-half"></i>
     </button>
 
     <script>
@@ -55,18 +56,18 @@
             var savedTheme = localStorage.getItem('theme');
             if (savedTheme === 'light') {
                 body.classList.add('light-theme');
-                themeIcon.textContent = '🌓';
+                themeIcon.className = 'bi bi-circle-half';
             }
 
             toggleBtn.addEventListener('click', function () {
                 if (body.classList.contains('light-theme')) {
                     body.classList.remove('light-theme');
                     localStorage.setItem('theme', 'dark');
-                    themeIcon.textContent = '☀️';
+                    themeIcon.className = 'bi bi-sun';
                 } else {
                     body.classList.add('light-theme');
                     localStorage.setItem('theme', 'light');
-                    themeIcon.textContent = '🌙';
+                    themeIcon.className = 'bi bi-moon';
                 }
             });
         })();

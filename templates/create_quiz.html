@@ -18,7 +18,7 @@
         <input type="hidden" name="question_count" id="question_count" value="0">
 
         <div class="card form-card">
-            <h2 class="card-title">{{ '✏️ ویرایش آزمون' if quiz else '📝 ساخت آزمون جدید' }}</h2>
+            <h2 class="card-title">{{ '<i class="bi bi-pencil"></i> ویرایش آزمون' if quiz else '<i class="bi bi-pencil-square"></i> ساخت آزمون جدید' }}</h2>
             <div class="grid-2">
                 <div class="field">
                     <label>نام آزمون</label>
@@ -104,7 +104,7 @@
         var removeBtn = document.getElementById('remove-img-btn-' + index);
 
         if (input.files && input.files.length > 0) {
-            textSpan.textContent = '✅ ' + input.files[0].name;
+            textSpan.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + escHtml(input.files[0].name);
             label.classList.add('file-selected');
 
             if (removeBtn) removeBtn.style.display = '';
@@ -204,13 +204,13 @@
         }
 
         var textareaContent = prefillData ? escHtml(prefillData.text) : '';
-        var uploadText = prefillData && prefillData.image_path ? '✅ ' + escHtml(prefillData.image_path) : 'برای انتخاب عکس کلیک کنید';
+        var uploadText = prefillData && prefillData.image_path ? '<i class="bi bi-check-circle-fill"></i> ' + escHtml(prefillData.image_path) : 'برای انتخاب عکس کلیک کنید';
         var scoreValue = (prefillData && prefillData.score !== undefined && prefillData.score !== null) ? prefillData.score : 1;
 
         var hasOldImage = prefillData && prefillData.image_path;
         var removeBtnStyle = hasOldImage ? '' : 'display: none;';
         var removeImageBtn = `
-            <button type="button" class="btn btn-danger btn-sm" id="remove-img-btn-${i}" onclick="removeQuestionImage(${i})" style="margin-top: 8px; width: 100%; ${removeBtnStyle}">🗑️ حذف تصویر</button>
+            <button type="button" class="btn btn-danger btn-sm" id="remove-img-btn-${i}" onclick="removeQuestionImage(${i})" style="margin-top: 8px; width: 100%; ${removeBtnStyle}"><i class="bi bi-trash-fill"></i> حذف تصویر</button>
             <input type="hidden" id="remove_img_flag_${i}" name="q${i}_remove_image" value="0" data-has-old-image="${hasOldImage ? '1' : '0'}">
         `;
 
@@ -229,7 +229,7 @@
                 '<div class="custom-file-upload">' +
                     '<input type="file" id="file-' + i + '" name="q' + i + '_image" accept="image/png,image/jpeg,image/webp,image/gif" onchange="updateFileName(this, \'label-' + i + '\')">' +
                     '<label for="file-' + i + '" class="file-upload-label" id="label-' + i + '">' +
-                        '<span class="upload-icon">📷</span>' +
+                        '<span class="upload-icon">''' + bi('camera') + '''</span>' +
                         '<span class="upload-text">' + uploadText + '</span>' +
                     '</label>' +
                 '</div>' +
@@ -239,7 +239,7 @@
             '<div class="opts">' + optsHtml + '</div>' +
             '<p class="hint">برای مشخص کردن گزینه صحیح، دایره‌ی کنار هر گزینه را تیک بزنید.</p>' +
             '<div class="field" style="margin-top: 16px;">' +
-                '<label>⭐ نمره این سوال</label>' +
+                '<label>''' + bi('star-fill') + ''' نمره این سوال</label>' +
                 '<input type="number" class="input score-input" name="q' + i + '_score" value="' + escHtml(scoreValue) + '" step="0.25" min="0" max="100" style="max-width: 180px;">' +
                 '<p class="hint">می‌توانید اعداد اعشاری مثل ۰.۵ یا ۱.۵ وارد کنید. پیش‌فرض: ۱</p>' +
             '</div>';
@@ -285,7 +285,7 @@
 
         if (!titleInput.value.trim()) {
             e.preventDefault();
-            alert('⚠️ لطفاً نام آزمون را وارد کنید.');
+            alert('لطفاً نام آزمون را وارد کنید.');
             titleInput.focus();
             titleInput.style.borderColor = 'var(--err)';
             titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -295,7 +295,7 @@
         var timeVal = parseInt(timeInput.value);
         if (!timeInput.value || isNaN(timeVal) || timeVal < 1 || timeVal > 480) {
             e.preventDefault();
-            alert('⚠️ زمان پاسخگویی باید عددی بین ۱ تا ۴۸۰ دقیقه باشد.');
+            alert('زمان پاسخگویی باید عددی بین ۱ تا ۴۸۰ دقیقه باشد.');
             timeInput.focus();
             timeInput.style.borderColor = 'var(--err)';
             timeInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -304,7 +304,7 @@
 
         if (blocks.length === 0) {
             e.preventDefault();
-            alert('⚠️ باید حداقل یک سوال به آزمون اضافه کنید.');
+            alert('باید حداقل یک سوال به آزمون اضافه کنید.');
             return;
         }
 
@@ -319,7 +319,7 @@
             for (var t = 0; t < texts.length; t++) {
                 if (!texts[t].value.trim()) {
                     e.preventDefault();
-                    alert('⚠️ لطفاً همه‌ی فیلدهای متنی سوال ' + toFa(k + 1) + ' را پر کنید.');
+                    alert('لطفاً همه‌ی فیلدهای متنی سوال ' + toFa(k + 1) + ' را پر کنید.');
                     texts[t].focus();
                     texts[t].style.borderColor = 'var(--err)';
                     texts[t].scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -331,7 +331,7 @@
 
             if (!b.querySelector('input[type=radio]:checked')) {
                 e.preventDefault();
-                alert('⚠️ لطفاً گزینه صحیح سوال ' + toFa(k + 1) + ' را مشخص کنید.');
+                alert('لطفاً گزینه صحیح سوال ' + toFa(k + 1) + ' را مشخص کنید.');
                 b.querySelector('.q-block-head').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
@@ -340,7 +340,7 @@
             var scoreVal = parseFloat(scoreInput.value);
             if (isNaN(scoreVal) || scoreVal < 0 || scoreVal > 100) {
                 e.preventDefault();
-                alert('⚠️ نمره سوال ' + toFa(k + 1) + ' باید عددی بین ۰ تا ۱۰۰ باشد.');
+                alert('نمره سوال ' + toFa(k + 1) + ' باید عددی بین ۰ تا ۱۰۰ باشد.');
                 scoreInput.focus();
                 scoreInput.style.borderColor = 'var(--err)';
                 scoreInput.scrollIntoView({ behavior: 'smooth', block: 'center' });

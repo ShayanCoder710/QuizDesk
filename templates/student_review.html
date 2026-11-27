@@ -15,7 +15,7 @@
 <div class="shell" style="padding-bottom: 50px;">
     <div class="page-head">
         <div>
-            <h1 class="page-title">📝 بررسی پاسخ‌ها</h1>
+            <h1 class="page-title"><i class="bi bi-pencil-square"></i> بررسی پاسخ‌ها</h1>
             <p class="page-sub">{{ quiz.title }} · {{ sub.first_name }} {{ sub.last_name }}</p>
         </div>
     </div>
@@ -53,9 +53,9 @@
                 {% endfor %}
                 <div class="q-result">
                     {% if answer and answer.is_correct %}
-                        <span class="result-badge correct">✅ صحیح — {{ q.score|fa }} نمره</span>
+                        <span class="result-badge correct"><i class="bi bi-check-circle-fill"></i> صحیح — {{ q.score|fa }} نمره</span>
                     {% elif answer and answer.selected %}
-                        <span class="result-badge wrong">❌ غلط — ۰ از {{ q.score|fa }} نمره</span>
+                        <span class="result-badge wrong"><i class="bi bi-x-circle-fill"></i> غلط — ۰ از {{ q.score|fa }} نمره</span>
                     {% else %}
                         <span class="result-badge blank">— بی‌پاسخ — ۰ از {{ q.score|fa }} نمره</span>
                     {% endif %}

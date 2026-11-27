@@ -14,26 +14,26 @@
 
 <div class="shell" style="padding-bottom:50px;">
     <div class="card form-card">
-        <h2 class="card-title">🛡️ {{ quiz.title }}</h2>
+        <h2 class="card-title"><i class="bi bi-shield-fill-check"></i> {{ quiz.title }}</h2>
         
         {% set max_score = quiz.questions | map(attribute='score') | sum %}
         
         <div class="chips" style="margin-bottom:8px;">
-            <span class="chip">👤 معلم: {{ quiz.teacher.name }}</span>
+            <span class="chip"><i class="bi bi-person"></i> معلم: {{ quiz.teacher.name }}</span>
             <span class="chip">⏱ {{ quiz.time_limit|fa }} دقیقه</span>
-            <span class="chip">📚 {{ quiz.questions|length|fa }} سوال</span>
-            <span class="chip" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; border-color: rgba(251, 191, 36, 0.3);">⭐ حداکثر نمره: {{ max_score|fa }}</span>
-            <span class="chip">👥 {{ done_count|fa }} شرکت‌کننده</span>
+            <span class="chip"><i class="bi bi-journals"></i> {{ quiz.questions|length|fa }} سوال</span>
+            <span class="chip" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; border-color: rgba(251, 191, 36, 0.3);"><i class="bi bi-star-fill"></i> حداکثر نمره: {{ max_score|fa }}</span>
+            <span class="chip"><i class="bi bi-people"></i> {{ done_count|fa }} شرکت‌کننده</span>
             {% if quiz.shuffle_questions %}
-                <span class="chip hot">🔀 ترتیب تصادفی فعال</span>
+                <span class="chip hot"><i class="bi bi-shuffle"></i> ترتیب تصادفی فعال</span>
             {% endif %}
             {% if quiz.show_answers %}
-                <span class="chip" style="background: rgba(74, 222, 128, 0.1); color: var(--ok); border-color: rgba(74, 222, 128, 0.3);">✅ نمایش پاسخ فعال</span>
+                <span class="chip" style="background: rgba(74, 222, 128, 0.1); color: var(--ok); border-color: rgba(74, 222, 128, 0.3);"><i class="bi bi-check-circle-fill"></i> نمایش پاسخ فعال</span>
             {% else %}
-                <span class="chip">🔒 پاسخ‌ها مخفی</span>
+                <span class="chip"><i class="bi bi-lock-fill"></i> پاسخ‌ها مخفی</span>
             {% endif %}
             {% if quiz.is_locked %}
-                <span class="chip" style="background: rgba(248, 113, 113, 0.1); color: var(--err); border-color: rgba(248, 113, 113, 0.3);">🔒 قفل شده توسط معلم</span>
+                <span class="chip" style="background: rgba(248, 113, 113, 0.1); color: var(--err); border-color: rgba(248, 113, 113, 0.3);"><i class="bi bi-lock-fill"></i> قفل شده توسط معلم</span>
             {% endif %}
         </div>
 
@@ -55,7 +55,7 @@
     
                 <div class="q-header">
                     <span class="q-num-badge">سوال {{ loop.index|fa }}</span>
-                    <span class="q-score-badge">⭐ {{ q.score|fa }} نمره</span>
+                    <span class="q-score-badge"><i class="bi bi-star-fill"></i> {{ q.score|fa }} نمره</span>
                 </div>
 
                 <div class="q-text-content">
