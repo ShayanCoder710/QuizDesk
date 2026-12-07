@@ -209,14 +209,41 @@
 (function() {
     var btn = document.getElementById('pdf-download-btn');
     if (!btn) return;
+    var text = btn.querySelector('.pdf-label-text');
+    var LABEL = 'دانلود نتایج به صورت فایل PDF';
     btn.addEventListener('click', function(e) {
         if (btn.classList.contains('pdf-btn-busy')) {
             e.preventDefault();
             return;
         }
+        e.preventDefault();
         btn.classList.add('pdf-btn-busy');
-        var text = btn.querySelector('.pdf-label-text');
         if (text) text.textContent = 'در حال آماده‌سازی PDF...';
+        fetch(btn.getAttribute('href'), { cache: 'no-store' })
+            .then(function(r) {
+                if (!r.ok) { throw new Error(r.status); }
+                var cd = r.headers.get('Content-Disposition') || '';
+                var m = cd.match(/filename=([^;]+)/);
+                var name = m ? decodeURIComponent(m[1]) : 'QuizDesk-results.pdf';
+                return r.blob().then(function(b) { return { blob: b, name: name }; });
+            })
+            .then(function(res) {
+                var url = URL.createObjectURL(res.blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = res.name;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
+            })
+            .catch(function() {
+                alert('دریافت فایل PDF ناموفق بود. دوباره تلاش کنید.');
+            })
+            .finally(function() {
+                btn.classList.remove('pdf-btn-busy');
+                if (text) text.textContent = LABEL;
+            });
     });
 })();
 </script>
