@@ -21,6 +21,7 @@
     --border: #262626;
     --text: #f0f0f0;
     --muted: #8a8a8a;
+    --track: #222222;
     --accent: #38bdf8;
     --accent-2: #0284c7;
     --ok: #4ade80;
@@ -595,7 +596,7 @@ body.light-theme .btn-app:hover {
 .switch .track {
     position: absolute;
     inset: 0;
-    background: #222222;
+    background: var(--track);
     border-radius: 99px;
     transition: .25s;
     cursor: pointer;
@@ -1495,6 +1496,7 @@ body.light-theme {
     --border: #e0e0e0;
     --text: #1a1a1a;
     --muted: #666666;
+    --track: #d6d6d6;
 }
 
 body.light-theme .exam-top {
