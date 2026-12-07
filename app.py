@@ -3,7 +3,7 @@ from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import NotFound
 from config import MYSQL_CONFIG, SECRET_KEY
 from extensions import db, csrf
-from models.models import Teacher, Quiz, Submission, Question, WarningLog
+from models import Teacher, Quiz, Submission, Question, WarningLog
 import func
 import secrets, random, json, os
 from datetime import datetime, timedelta

@@ -9,7 +9,7 @@ import jdatetime
 from flask import session, abort, current_app
 from sqlalchemy.orm import joinedload
 from extensions import db
-from models.models import Quiz, Submission, Answer
+from models import Quiz, Submission, Answer
 
 def hash_password(password):
     salt = secrets.token_hex(16)
