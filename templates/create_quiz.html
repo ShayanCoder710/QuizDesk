@@ -229,7 +229,7 @@
                 '<div class="custom-file-upload">' +
                     '<input type="file" id="file-' + i + '" name="q' + i + '_image" accept="image/png,image/jpeg,image/webp,image/gif" onchange="updateFileName(this, \'label-' + i + '\')">' +
                     '<label for="file-' + i + '" class="file-upload-label" id="label-' + i + '">' +
-                        '<span class="upload-icon">''' + bi('camera') + '''</span>' +
+                        '<span class="upload-icon"><i class="bi bi-camera"></i></span>' +
                         '<span class="upload-text">' + uploadText + '</span>' +
                     '</label>' +
                 '</div>' +
@@ -239,7 +239,7 @@
             '<div class="opts">' + optsHtml + '</div>' +
             '<p class="hint">برای مشخص کردن گزینه صحیح، دایره‌ی کنار هر گزینه را تیک بزنید.</p>' +
             '<div class="field" style="margin-top: 16px;">' +
-                '<label>''' + bi('star-fill') + ''' نمره این سوال</label>' +
+                '<label><i class="bi bi-star-fill"></i> نمره این سوال</label>' +
                 '<input type="number" class="input score-input" name="q' + i + '_score" value="' + escHtml(scoreValue) + '" step="0.25" min="0" max="100" style="max-width: 180px;">' +
                 '<p class="hint">می‌توانید اعداد اعشاری مثل ۰.۵ یا ۱.۵ وارد کنید. پیش‌فرض: ۱</p>' +
             '</div>';
