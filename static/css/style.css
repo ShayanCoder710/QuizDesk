@@ -350,11 +350,6 @@ body.light-theme .btn-app:hover {
     gap: 12px;
 }
 
-.hello {
-    color: var(--muted);
-    font-size: 13px;
-}
-
 .auth-wrap {
     min-height: 100vh;
     display: flex;
@@ -1411,10 +1406,6 @@ body.exam-page * {
         grid-template-columns: 1fr;
     }
 
-    .hello {
-        display: none;
-    }
-
     .exam-top {
         flex-direction: column;
         align-items: stretch;
@@ -1519,10 +1510,6 @@ body.light-theme .topbar {
     background: rgba(255, 255, 255, .88);
     border-color: #e0e0e0;
     box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
-}
-
-body.light-theme .topbar-actions .hello {
-    color: #666666;
 }
 
 body.light-theme .btn-ghost {
@@ -1851,10 +1838,6 @@ body.light-theme .support-icon {
     .card-title {
         font-size: 15px;
         margin-bottom: 14px;
-    }
-
-    .hello {
-        display: none;
     }
 
     .admin-hello {

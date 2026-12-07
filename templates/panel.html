@@ -7,7 +7,6 @@
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
-            <span class="hello">{{ session.get('teacher_name', '') }} عزیز، خوش آمدید <i class="bi bi-hand-thumbs-up"></i></span>
             <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher_settings') }}">تنظیمات</a>
             <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}">خروج</a>
         </div>
