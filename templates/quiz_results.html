@@ -3,11 +3,11 @@
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
-        <a class="logo" href="{{ url_for('panel') }}">
+        <a class="logo" href="{{ url_for('teacher.panel') }}">
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('panel') }}">بازگشت به پنل</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.panel') }}">بازگشت به پنل</a>
         </div>
     </div>
 </header>
@@ -26,7 +26,7 @@
 
     {% if subs or filtered %}
 
-        <form class="form-card card res-search" method="get" action="{{ url_for('quiz_results', token=quiz.token) }}">
+        <form class="form-card card res-search" method="get" action="{{ url_for('teacher.quiz_results', token=quiz.token) }}">
             <div class="res-search-row">
                 <div class="field res-f-name">
                     <label>جستجوی دانش‌آموز</label>
@@ -50,15 +50,19 @@
                 </div>
                 <div class="res-search-btns">
                     <button type="submit" class="btn btn-primary">جستجو</button>
-                    <a class="btn btn-ghost" href="{{ url_for('quiz_results', token=quiz.token) }}">پاک کردن</a>
+                    <a class="btn btn-ghost" href="{{ url_for('teacher.quiz_results', token=quiz.token) }}">پاک کردن</a>
                 </div>
             </div>
         </form>
 
         {% if subs %}
             <div style="margin-bottom: 16px;">
-                <a class="btn btn-primary btn-block" href="{{ url_for('quiz_results_pdf', token=quiz.token) }}" style="text-align: center;">
-                    دانلود نتایج به صورت فایل PDF
+                <a id="pdf-download-btn" class="btn btn-primary btn-block pdf-btn" href="{{ url_for('teacher.quiz_results_pdf', token=quiz.token) }}" style="text-align: center;">
+                    <span class="pdf-label">
+                        <i class="bi bi-filetype-pdf"></i>
+                        <i class="bi bi-arrow-repeat pdf-spinner"></i>
+                        <span class="pdf-label-text">دانلود نتایج به صورت فایل PDF</span>
+                    </span>
                 </a>
             </div>
 
@@ -96,7 +100,7 @@
                                 </td>
                                 <td style="font-size: 13px;">{{ s.submitted_at|jdate }}</td>
                                 <td>
-                                    <a class="btn btn-ghost btn-sm" href="{{ url_for('submission_detail', sid=s.id) }}">جزئیات</a>
+                                    <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.submission_detail', sid=s.id) }}">جزئیات</a>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -199,6 +203,21 @@
     }
     buildChart();
     new MutationObserver(buildChart).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<script>
+(function() {
+    var btn = document.getElementById('pdf-download-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function(e) {
+        if (btn.classList.contains('pdf-btn-busy')) {
+            e.preventDefault();
+            return;
+        }
+        btn.classList.add('pdf-btn-busy');
+        var text = btn.querySelector('.pdf-label-text');
+        if (text) text.textContent = 'در حال آماده‌سازی PDF...';
+    });
 })();
 </script>
 {% endblock %}

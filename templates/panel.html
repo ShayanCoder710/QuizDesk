@@ -3,12 +3,12 @@
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
-        <a class="logo" href="{{ url_for('panel') }}">
+        <a class="logo" href="{{ url_for('teacher.panel') }}">
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher_settings') }}">تنظیمات</a>
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}">خروج</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.teacher_settings') }}">تنظیمات</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.logout') }}">خروج</a>
         </div>
     </div>
 </header>
@@ -19,7 +19,7 @@
             <h1 class="page-title">آزمون‌های من</h1>
             <p class="page-sub">آزمون بسازید، لینک بدهید و نتایج را ببینید.</p>
         </div>
-        <a href="{{ url_for('create_quiz') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> ساخت آزمون جدید</a>
+        <a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> ساخت آزمون جدید</a>
     </div>
 
     <div class="stats">
@@ -28,8 +28,8 @@
         <div class="stat-card"><div class="stat-num">{{ total_questions|fa }}</div><div class="stat-label">سوال</div></div>
     </div>
 
+    {% set ns = namespace(chart=[]) %}
     {% if quizzes %}
-        {% set ns = namespace(chart=[]) %}
         {% for q in quizzes %}
             {% set done = q.submissions|selectattr('submitted_at')|list %}
             {% set _ = ns.chart.append({'t': q.title[:24] + ('...' if q.title|length > 24 else ''), 'n': done|length}) %}
@@ -68,21 +68,21 @@
 
                     <div class="quiz-actions">
                         
-                        <a class="btn btn-link-detail btn-sm" href="{{ url_for('quiz_detail', token=q.token) }}"><i class="bi bi-link"></i> لینک و جزئیات</a>
-                        <a class="btn btn-secondary btn-sm" href="{{ url_for('quiz_results', token=q.token) }}"><i class="bi bi-bar-chart-fill"></i> نتایج</a>
+                        <a class="btn btn-link-detail btn-sm" href="{{ url_for('teacher.quiz_detail', token=q.token) }}"><i class="bi bi-link"></i> لینک و جزئیات</a>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('teacher.quiz_results', token=q.token) }}"><i class="bi bi-bar-chart-fill"></i> نتایج</a>
 
                         {% if not is_locked_quiz %}
-                            <a class="btn btn-edit btn-sm" href="{{ url_for('edit_quiz', token=q.token) }}"><i class="bi bi-pencil"></i> ویرایش</a>
+                            <a class="btn btn-edit btn-sm" href="{{ url_for('teacher.edit_quiz', token=q.token) }}"><i class="bi bi-pencil"></i> ویرایش</a>
                         {% else %}
                             <span class="btn btn-locked btn-sm" title="این آزمون شروع شده و برای حفظ نمرات، قابل ویرایش نیست"><i class="bi bi-lock-fill"></i> قفل شده</span>
                         {% endif %}
-                        <form method="post" action="{{ url_for('delete_quiz', token=q.token) }}"
+                        <form method="post" action="{{ url_for('teacher.delete_quiz', token=q.token) }}"
                               onsubmit="return confirm('آیا از حذف این آزمون مطمئن هستید؟ همه نتایج هم حذف می‌شود.');">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-danger btn-sm" type="submit"><i class="bi bi-trash-fill"></i> حذف</button>
                         </form>
 
-                        <form method="post" action="{{ url_for('duplicate_quiz', token=q.token) }}"
+                        <form method="post" action="{{ url_for('teacher.duplicate_quiz', token=q.token) }}"
                               style="grid-column: 1 / -1; margin: 4px 0 0 0; display: flex;"
                               onsubmit="return confirm('این آزمون به همراه همه‌ی سوالات و تنظیماتش کپی می‌شود. ادامه می‌دهید؟');">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -91,7 +91,7 @@
                             </button>
                         </form>
 
-                        <form method="post" action="{{ url_for('toggle_quiz_lock', token=q.token) }}"
+                        <form method="post" action="{{ url_for('teacher.toggle_quiz_lock', token=q.token) }}"
                               style="grid-column: 1 / -1; margin: 4px 0 0 0; display: flex;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             {% if q.is_locked %}

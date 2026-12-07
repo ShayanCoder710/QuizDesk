@@ -3,11 +3,11 @@
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
-        <a class="logo" href="{{ url_for('panel') }}">
+        <a class="logo" href="{{ url_for('teacher.panel') }}">
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('panel') }}">بازگشت به پنل</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.panel') }}">بازگشت به پنل</a>
         </div>
     </div>
 </header>
@@ -50,7 +50,7 @@
             </div>
         </div>
         
-        <form method="post" action="{{ url_for('teacher_settings') }}">
+        <form method="post" action="{{ url_for('teacher.teacher_settings') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             
             <div class="field">
@@ -85,7 +85,7 @@
             با حذف حساب، <b style="color: var(--err);">تمام اطلاعات شما برای همیشه پاک خواهد شد</b> و قابل بازگشت نیست.
         </p>
 
-        <form method="post" action="{{ url_for('delete_account') }}" id="delete-form">
+        <form method="post" action="{{ url_for('teacher.delete_account') }}" id="delete-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             
             <div class="field">

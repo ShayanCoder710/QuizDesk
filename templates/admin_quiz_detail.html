@@ -3,11 +3,11 @@
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
-        <a class="logo" href="{{ url_for('admin_panel') }}">
+        <a class="logo" href="{{ url_for('admin.admin_panel') }}">
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_panel') }}">بازگشت به پنل ادمین</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.admin_panel') }}">بازگشت به پنل ادمین</a>
         </div>
     </div>
 </header>
@@ -39,7 +39,7 @@
 
         <p style="color:var(--muted); font-size:13px;">
             لینک آزمون: 
-            <code style="background: var(--bg-soft); padding: 4px 8px; border-radius: 6px; font-family: 'JB';">{{ url_for('take_quiz', token=quiz.token, _external=True) }}</code>
+            <code style="background: var(--bg-soft); padding: 4px 8px; border-radius: 6px; font-family: 'JB';">{{ url_for('student.take_quiz', token=quiz.token, _external=True) }}</code>
         </p>
 
         <p style="color:var(--muted); font-size:13px; margin-top: 8px;">
@@ -64,7 +64,7 @@
 
                 {% if q.image_path %}
                 <div class="question-image-wrapper">
-                    <img src="{{ url_for('uploaded_file', filename=q.image_path) }}" alt="تصویر سوال" class="question-image" loading="lazy" decoding="async">
+                    <img src="{{ url_for('teacher.uploaded_file', filename=q.image_path) }}" alt="تصویر سوال" class="question-image" loading="lazy" decoding="async">
                 </div>
                 {% endif %}
 

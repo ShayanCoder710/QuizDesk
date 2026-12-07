@@ -34,7 +34,7 @@
 
         {% if quiz.show_answers %}
         <div style="margin-top: 30px;">
-            <a href="{{ url_for('take_review', token=quiz.token) }}" class="btn btn-primary btn-lg btn-block">
+            <a href="{{ url_for('student.take_review', token=quiz.token) }}" class="btn btn-primary btn-lg btn-block">
                 <i class="bi bi-pencil-square"></i> مشاهده پاسخ‌های صحیح
             </a>
         </div>
@@ -46,7 +46,7 @@
         </div>
         {% endif %}
  
-        <form method="post" action="{{ url_for('take_finish', token=quiz.token) }}" style="margin-top: 20px;">
+        <form method="post" action="{{ url_for('student.take_finish', token=quiz.token) }}" style="margin-top: 20px;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-ghost btn-lg btn-block"
                 onclick="return confirm('خروج و حذف سشن (اگر بجز شما شخص دیگری قرار است با این دستگاه همین امتحان را پاسخ بدهد OK را بزنید - تقلب نکنید!)');">

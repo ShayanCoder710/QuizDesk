@@ -2736,3 +2736,10 @@ body.light-theme .eggy.bottom-right > div {
 }
 
 .chart-box { position: relative; height: 250px; }
+
+.pdf-btn .pdf-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pdf-btn .pdf-spinner { display: none; }
+.pdf-btn-busy { pointer-events: none; opacity: .85; }
+.pdf-btn-busy .bi-filetype-pdf { display: none; }
+.pdf-btn-busy .pdf-spinner { display: inline-block; animation: spin-icon 1s linear infinite; }
+@keyframes spin-icon { to { transform: rotate(360deg); } }

@@ -3,11 +3,11 @@
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
-        <a class="logo" href="{{ url_for('panel') }}">
+        <a class="logo" href="{{ url_for('teacher.panel') }}">
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('panel') }}">بازگشت به پنل</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.panel') }}">بازگشت به پنل</a>
         </div>
     </div>
 </header>

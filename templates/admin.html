@@ -3,12 +3,12 @@
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
-        <a class="logo" href="{{ url_for('panel') }}">
+        <a class="logo" href="{{ url_for('teacher.panel') }}">
             <img src="{{ url_for('static', filename='images/logo.png') }}" class="logo-img" alt="QuizDesk">QuizDesk
         </a>
         <div class="topbar-actions">
             <span class="hello admin-hello"><i class="bi bi-shield-fill-check"></i> {{ session.get('teacher_name') }}</span>
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('panel') }}">بازگشت به پنل</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.panel') }}">بازگشت به پنل</a>
         </div>
     </div>
 </header>
@@ -58,7 +58,7 @@
                         <td class="td-center">{{ t.quizzes|length|fa }}</td>
                         <td>
                             {% if t.username != admin_username %}
-                            <form method="post" action="{{ url_for('admin_delete_teacher', teacher_id=t.id) }}" style="display: inline;"
+                            <form method="post" action="{{ url_for('admin.admin_delete_teacher', teacher_id=t.id) }}" style="display: inline;"
                                   onsubmit="return confirm('آیا از حذف این کاربر و تمام آزمون‌های او مطمئن هستید؟');">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button class="btn btn-danger btn-sm" type="submit">حذف</button>
@@ -95,8 +95,8 @@
                         <td class="td-center">{{ q.submissions|selectattr('submitted_at')|list|length|fa }}</td>
                         <td class="hide-mobile td-date">{{ q.created_at|jdate }}</td>
                         <td>
-                            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_view_quiz', token=q.token) }}">مشاهده</a>
-                            <form method="post" action="{{ url_for('admin_delete_quiz', token=q.token) }}" style="display: inline;"
+                            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.admin_view_quiz', token=q.token) }}">مشاهده</a>
+                            <form method="post" action="{{ url_for('admin.admin_delete_quiz', token=q.token) }}" style="display: inline;"
                                   onsubmit="return confirm('آیا از حذف این آزمون مطمئن هستید؟');">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button class="btn btn-danger btn-sm" type="submit">حذف</button>
