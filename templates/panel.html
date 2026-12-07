@@ -29,9 +29,16 @@
     </div>
 
     {% if quizzes %}
-        <div style="margin-bottom: 20px;">
-            <input type="text" id="quiz-search" class="input" placeholder="جستجو در آزمون‌ها..." style="width: 100%;">
+        {% set ns = namespace(chart=[]) %}
+        {% for q in quizzes %}
+            {% set done = q.submissions|selectattr('submitted_at')|list %}
+            {% set _ = ns.chart.append({'t': q.title[:24] + ('...' if q.title|length > 24 else ''), 'n': done|length}) %}
+        {% endfor %}
+        <div class="card chart-card" style="margin-bottom: 20px;">
+            <h3 class="chart-title"><i class="bi bi-people"></i> شرکت‌کنندگان هر آزمون</h3>
+            <div class="chart-box"><canvas id="quiz-participants-chart"></canvas></div>
         </div>
+        <input type="text" id="quiz-search" class="input" placeholder="جستجو در آزمون‌ها..." style="width: 100%; margin-bottom: 20px;">
 
         <div class="quiz-grid">
             {% for q in quizzes %}
@@ -46,7 +53,7 @@
                     </div>
 
                     <div class="chips">
-                        <span class="chip">⏱ {{ q.time_limit|fa }} دقیقه</span>
+                        <span class="chip"><i class="bi bi-clock"></i> {{ q.time_limit|fa }} دقیقه</span>
                         <span class="chip"><i class="bi bi-journals"></i> {{ q.questions|length|fa }} سوال</span>
                         <span class="chip"><i class="bi bi-people"></i> {{ done|length|fa }} شرکت‌کننده</span>
                         {% if q.shuffle_questions %}
@@ -135,6 +142,76 @@
             }
         });
     });
+})();
+</script>
+
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}?v={{ mtime }}"></script>
+<script>
+(function() {
+    var quizData = {{ ns.chart|tojson }};
+    var canvas = document.getElementById('quiz-participants-chart');
+    if (!canvas || !window.Chart || !quizData.length) return;
+
+    var FA = '۰۱۲۳۴۵۶۷۸۹';
+    function toFa(n) {
+        return String(n).replace(/\d/g, function(d) { return FA[d]; });
+    }
+    function cssVar(name) {
+        return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    var chart = null;
+    function buildChart() {
+        if (chart) chart.destroy();
+        var accent = cssVar('--accent');
+        var border = cssVar('--border');
+        var muted = cssVar('--muted');
+        var font = { family: 'IranYekan, Tahoma, sans-serif' };
+        chart = new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: quizData.map(function(q) { return q.t; }),
+                datasets: [{
+                    data: quizData.map(function(q) { return q.n; }),
+                    backgroundColor: accent + 'B3',
+                    borderColor: accent,
+                    borderWidth: 1,
+                    borderRadius: 8,
+                    maxBarThickness: 32
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                rtl: true,
+                textDirection: 'rtl',
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        rtl: true,
+                        textDirection: 'rtl',
+                        callbacks: {
+                            label: function(ctx) { return toFa(ctx.parsed.x) + ' شرکت‌کننده'; }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: border },
+                        ticks: { color: muted, font: font, size: 11, precision: 0 },
+                        title: { display: true, text: 'تعداد شرکت‌کننده', color: muted, font: font }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { color: muted, font: font, size: 12 }
+                    }
+                }
+            }
+        });
+    }
+    buildChart();
+    new MutationObserver(buildChart).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 {% endblock %}

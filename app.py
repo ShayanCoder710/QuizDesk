@@ -72,8 +72,12 @@ app.add_template_filter(func.jtime_filter, 'jtime')
 def inject_asset_mtime():
     css_path = os.path.join(app.root_path, 'static', 'css', 'style.css')
     js_path = os.path.join(app.root_path, 'static', 'js', 'eggy.js')
+    chart_path = os.path.join(app.root_path, 'static', 'js', 'chart.umd.min.js')
+    paths = [css_path, js_path]
+    if os.path.exists(chart_path):
+        paths.append(chart_path)
     try:
-        return {'mtime': int(max(os.path.getmtime(css_path), os.path.getmtime(js_path)))}
+        return {'mtime': int(max(os.path.getmtime(p) for p in paths))}
     except OSError:
         return {'mtime': 0}
 

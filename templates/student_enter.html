@@ -12,7 +12,7 @@
         <h2 class="student-quiz-title"><i class="bi bi-pencil-square"></i> {{ quiz.title }}</h2>
 
         <div class="chips" style="justify-content:center; margin-bottom:16px;">
-            <span class="chip">⏱ زمان: {{ quiz.time_limit|fa }} دقیقه</span>
+            <span class="chip"><i class="bi bi-clock"></i> زمان: {{ quiz.time_limit|fa }} دقیقه</span>
             <span class="chip"><i class="bi bi-journals"></i> تعداد سوالات: {{ quiz.questions|length|fa }}</span>
             {% if quiz.shuffle_questions %}<span class="chip hot"><i class="bi bi-shuffle"></i> ترتیب تصادفی</span>{% endif %}
             {% if quiz.show_answers %}

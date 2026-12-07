@@ -2724,3 +2724,15 @@ body.light-theme .eggy.bottom-right > div {
         bottom: 12px;
     }
 }
+.chart-card { padding: 20px; }
+
+.chart-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.chart-box { position: relative; height: 250px; }

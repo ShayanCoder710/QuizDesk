@@ -62,6 +62,11 @@
                 </a>
             </div>
 
+            <div class="card chart-card" style="margin-bottom: 20px;">
+                <h3 class="chart-title"><i class="bi bi-bar-chart"></i> توزیع نمرات</h3>
+                <div class="chart-box"><canvas id="score-dist-chart"></canvas></div>
+            </div>
+
             <div class="table-wrap">
                 <table class="table">
                     <thead>
@@ -112,4 +117,88 @@
         </div>
     {% endif %}
 </div>
+
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}?v={{ mtime }}"></script>
+<script>
+(function() {
+    var scores = {{ subs|map(attribute='score')|list|tojson if subs else '[]' }};
+    var maxScore = {{ max_score|tojson if max_score is defined else 0 }};
+    var canvas = document.getElementById('score-dist-chart');
+    if (!canvas || !window.Chart || !scores.length) return;
+
+    var FA = '۰۱۲۳۴۵۶۷۸۹';
+    function toFa(n) {
+        return String(n).replace(/\d/g, function(d) { return FA[d]; });
+    }
+    function cssVar(name) {
+        return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    var binW = Math.max(1, Math.ceil(maxScore / 10));
+    var bins = Math.max(1, Math.ceil(maxScore / binW));
+    var labels = [];
+    var counts = [];
+    for (var i = 0; i < bins; i++) {
+        var lo = i * binW;
+        var isLast = i === bins - 1;
+        var hi = isLast ? maxScore : lo + binW;
+        labels.push(toFa(lo) + ' تا ' + toFa(hi));
+        counts.push(scores.filter(function(s) {
+            return s >= lo && (isLast ? s <= maxScore : s < hi);
+        }).length);
+    }
+
+    var chart = null;
+    function buildChart() {
+        if (chart) chart.destroy();
+        var accent = cssVar('--accent');
+        var border = cssVar('--border');
+        var muted = cssVar('--muted');
+        var font = { family: 'IranYekan, Tahoma, sans-serif' };
+        chart = new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: counts,
+                    backgroundColor: accent + 'B3',
+                    borderColor: accent,
+                    borderWidth: 1,
+                    borderRadius: 8,
+                    maxBarThickness: 44
+                }]
+            },
+            options: {
+                rtl: true,
+                textDirection: 'rtl',
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        rtl: true,
+                        textDirection: 'rtl',
+                        callbacks: {
+                            label: function(ctx) { return toFa(ctx.parsed.y) + ' دانش‌آموز'; }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: muted, font: font, size: 11 }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: border },
+                        ticks: { color: muted, font: font, size: 11, precision: 0 },
+                        title: { display: true, text: 'تعداد دانش‌آموز', color: muted, font: font }
+                    }
+                }
+            }
+        });
+    }
+    buildChart();
+    new MutationObserver(buildChart).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 {% endblock %}
