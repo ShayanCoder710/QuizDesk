@@ -14,12 +14,12 @@
             
             <div class="field">
                 <label>نام کاربری</label>
-                <input type="text" name="username" class="input" style="font-family: 'JB', 'IRANYekan';" placeholder="نام کاربری خود را وارد کنید" value="{{ request.form.get('username', '') }}" required>
+                <input type="text" name="username" class="input" style="font-family: 'JB', 'IRANYekan';" placeholder="نام کاربری خود را وارد کنید" value="{{ request.form.get('username', '') }}" required autocomplete="username">
             </div>
             
             <div class="field">
                 <label>رمز عبور</label>
-                <input type="password" name="password" class="input" placeholder="••••••••" required>
+                <input type="password" name="password" class="input" placeholder="••••••••" required minlength="6" autocomplete="current-password">
             </div>
             
             <button type="submit" class="btn btn-primary btn-lg btn-block">ورود به پنل</button>

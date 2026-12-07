@@ -14,22 +14,22 @@
             
             <div class="field">
                 <label>نام و نام خانوادگی</label>
-                <input type="text" name="name" class="input" placeholder="مثال: شایان سیدی" value="{{ request.form.get('name', '') }}" required>
+                <input type="text" name="name" class="input" placeholder="مثال: شایان سیدی" value="{{ request.form.get('name', '') }}" required autocomplete="name">
             </div>
             
             <div class="field">
                 <label>نام کاربری</label>
-                <input type="text" name="username" style="font-family: 'JB', 'IRANYekan';" class="input" placeholder="یک نام کاربری یکتا انتخاب کنید" value="{{ request.form.get('username', '') }}" required>
+                <input type="text" name="username" style="font-family: 'JB', 'IRANYekan';" class="input" placeholder="یک نام کاربری یکتا انتخاب کنید" value="{{ request.form.get('username', '') }}" required autocomplete="username">
             </div>
             
             <div class="field">
                 <label>رمز عبور</label>
-                <input type="password" name="password" class="input" placeholder="حداقل ۶ حرف" required>
+                <input type="password" name="password" class="input" placeholder="حداقل ۶ حرف" required minlength="6" autocomplete="new-password">
             </div>
             
             <div class="field">
                 <label>تکرار رمز عبور</label>
-                <input type="password" name="confirm" class="input" placeholder="رمز عبور را دوباره وارد کنید" required>
+                <input type="password" name="confirm" class="input" placeholder="رمز عبور را دوباره وارد کنید" required minlength="6" autocomplete="new-password">
             </div>
             
             <button type="submit" class="btn btn-primary btn-lg btn-block">ساخت حساب</button>

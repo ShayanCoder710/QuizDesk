@@ -1535,10 +1535,70 @@ body.light-theme .input:focus {
 
 body.light-theme .flash.ok {
     background: rgba(74, 222, 128, .15);
+    color: #15803d;
 }
 
 body.light-theme .flash.err {
     background: rgba(248, 113, 113, .15);
+    color: #b91c1c;
+}
+
+body.light-theme .btn-danger {
+    color: #b91c1c;
+}
+
+body.light-theme .btn-secondary {
+    color: #6d28d9;
+}
+
+body.light-theme .badge-warn {
+    color: #b45309;
+}
+
+body.light-theme .badge-ok {
+    color: #15803d;
+}
+
+body.light-theme .mini-chip.g {
+    color: #15803d;
+}
+
+body.light-theme .mini-chip.r {
+    color: #b91c1c;
+}
+
+body.light-theme .warn-card h3 {
+    color: #b45309;
+}
+
+body.light-theme .warn-list {
+    color: #b45309;
+}
+
+body.light-theme .warn-chip {
+    color: #b45309;
+}
+
+body.light-theme .chip.hot {
+    color: #b45309;
+}
+
+body.light-theme .q-score-badge {
+    color: #b45309;
+}
+
+body.light-theme .shuffle-note {
+    color: #b45309 !important;
+}
+
+body.light-theme .btn-unlock {
+    color: #15803d;
+}
+
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 body.light-theme .settings-card {
