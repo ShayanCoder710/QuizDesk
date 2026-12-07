@@ -21,32 +21,11 @@
         </div>
     </div>
 
-    <div class="admin-stats">
-        <div class="stat-card">
-            <div class="stat-num">{{ teachers|length|fa }}</div>
-            <div class="stat-label">کاربران</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-num">{{ quizzes|length|fa }}</div>
-            <div class="stat-label">آزمون‌ها</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-num">{{ total_submissions|fa }}</div>
-            <div class="stat-label">شرکت کنندگان</div>
-        </div>
-    </div>
-
-    {% set ns = namespace(chart=[]) %}
-    {% for q in quizzes %}
-        {% set done = q.submissions|selectattr('submitted_at')|list %}
-        {% set _ = ns.chart.append({'t': q.title[:18] + ('...' if q.title|length > 18 else '') + ' – ' + q.teacher.name, 'n': done|length}) %}
-    {% endfor %}
-    {% if quizzes %}
+    {% set ns = namespace(stats=[{'l': 'کاربران', 'v': teachers|length}, {'l': 'آزمون‌ها', 'v': quizzes|length}, {'l': 'شرکت‌کنندگان', 'v': total_submissions}]) %}
     <div class="card chart-card" style="margin-bottom: 20px;">
-        <h3 class="chart-title"><i class="bi bi-people"></i> شرکت‌کنندگان هر آزمون</h3>
-        <div class="chart-box"><canvas id="admin-participants-chart"></canvas></div>
+        <h3 class="chart-title"><i class="bi bi-graph-up-arrow"></i> نمای کلی</h3>
+        <div class="chart-box"><canvas id="admin-stats-chart"></canvas></div>
     </div>
-    {% endif %}
 
     <div class="card admin-section">
         <h2 class="card-title"><i class="bi bi-people"></i> کاربران</h2>
@@ -124,9 +103,9 @@
 <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}?v={{ mtime }}"></script>
 <script>
 (function() {
-    var quizData = {{ ns.chart|tojson }};
-    var canvas = document.getElementById('admin-participants-chart');
-    if (!canvas || !window.Chart || !quizData.length) return;
+    var statsData = {{ ns.stats|tojson }};
+    var canvas = document.getElementById('admin-stats-chart');
+    if (!canvas || !window.Chart) return;
 
     var FA = '۰۱۲۳۴۵۶۷۸۹';
     function toFa(n) {
@@ -146,18 +125,17 @@
         chart = new Chart(canvas, {
             type: 'bar',
             data: {
-                labels: quizData.map(function(q) { return q.t; }),
+                labels: statsData.map(function(x) { return x.l; }),
                 datasets: [{
-                    data: quizData.map(function(q) { return q.n; }),
+                    data: statsData.map(function(x) { return x.v; }),
                     backgroundColor: accent + 'B3',
                     borderColor: accent,
                     borderWidth: 1,
                     borderRadius: 8,
-                    maxBarThickness: 32
+                    maxBarThickness: 48
                 }]
             },
             options: {
-                indexAxis: 'y',
                 rtl: true,
                 textDirection: 'rtl',
                 maintainAspectRatio: false,
@@ -167,18 +145,18 @@
                         rtl: true,
                         textDirection: 'rtl',
                         callbacks: {
-                            label: function(ctx) { return toFa(ctx.parsed.x) + ' شرکت‌کننده'; }
+                            label: function(ctx) { return toFa(ctx.parsed.y) + ' ' + ctx.label; }
                         }
                     }
                 },
                 scales: {
-                    x: {
+                    y: {
                         beginAtZero: true,
                         grid: { color: border },
                         ticks: { color: muted, font: font, size: 11, precision: 0 },
-                        title: { display: true, text: 'تعداد شرکت‌کننده', color: muted, font: font }
+                        title: { display: true, text: 'تعداد', color: muted, font: font }
                     },
-                    y: {
+                    x: {
                         grid: { display: false },
                         ticks: { color: muted, font: font, size: 12 }
                     }
