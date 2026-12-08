@@ -1,4 +1,5 @@
 import os
+import time
 from werkzeug.datastructures import FileStorage
 from extensions import db
 from models import Submission
@@ -35,14 +36,28 @@ def save_question_image(file, token, q_index):
 
 def lock_submission(sid):
     last_err = None
-    for _ in range(3):
+    for attempt in range(3):
         try:
-            return db.session.execute(
+            submission = db.session.execute(
                 db.select(Submission).where(Submission.id == sid).with_for_update()
             ).scalar_one_or_none()
+            if submission is not None:
+                return submission
         except DatabaseError as e:
             last_err = e
             db.session.rollback()
+            time.sleep(0.1 * (2 ** attempt))
+        except Exception:
+            db.session.rollback()
+            raise
+
+    try:
+        submission = db.session.get(Submission, sid)
+        if submission and not submission.submitted_at:
+            return submission
+    except Exception:
+        db.session.rollback()
+
     if last_err:
         raise last_err
     return None

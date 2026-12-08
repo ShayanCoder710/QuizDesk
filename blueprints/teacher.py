@@ -26,8 +26,23 @@ def panel():
     quizzes = db.session.query(Quiz).filter(Quiz.teacher_id == teacher.id).order_by(Quiz.created_at.desc()).options(
         joinedload(Quiz.questions), joinedload(Quiz.submissions)
     ).all()
-    total_students = sum(len([s for s in q.submissions if s.submitted_at]) for q in quizzes)
+
+    from sqlalchemy import func, case
+
+    submission_counts = db.session.query(
+        Quiz.id,
+        func.count(Submission.id).label('total_count'),
+        func.count(case((Submission.submitted_at.isnot(None), Submission.id))).label('submitted_count')
+    ).outerjoin(Submission, Quiz.id == Submission.quiz_id)\
+     .filter(Quiz.teacher_id == teacher.id)\
+     .group_by(Quiz.id)\
+     .all()
+
+    count_dict = {quiz_id: (total_count, submitted_count) for quiz_id, total_count, submitted_count in submission_counts}
+
+    total_students = sum(counts[1] for counts in count_dict.values())
     total_questions = sum(len(q.questions) for q in quizzes)
+
     return render_template('panel.html', teacher=teacher, quizzes=quizzes, total_students=total_students, total_questions=total_questions)
 
 @bp.route('/quiz/new', methods=['GET', 'POST'])

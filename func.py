@@ -54,34 +54,34 @@ def finalize_submission(sub, form_data):
     qmap = {q.id: q for q in quiz.questions}
 
     Answer.query.filter_by(submission_id=sub.id).delete()
-    
+
     total_score = 0.0
     max_score = 0.0
-    
+
     for qid in qids:
         q = qmap.get(qid)
         if not q:
             continue
-        
+
         max_score += float(q.score)
-        
+
         selected = None
         if form_data:
             raw = form_data.get(f'answer_{qid}') or form_data.get(f'q_{qid}')
             if raw and str(raw).strip().isdigit():
                 selected = int(raw)
-        
+
         is_correct = (selected == q.correct) if selected else False
         if is_correct:
             total_score += float(q.score)
-        
+
         db.session.add(Answer(
             submission_id=sub.id,
             question_id=qid,
             selected=selected,
             is_correct=is_correct
         ))
-    
+
     sub.score = round(total_score, 4)
     sub.total = round(max_score, 4)
     sub.submitted_at = datetime.now()
@@ -96,6 +96,8 @@ PERSIAN_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 
 def jdate_filter(value):
     if not value:
         return '—'
+    if hasattr(value, 'tzinfo') and value.tzinfo is not None:
+        value = value.astimezone().replace(tzinfo=None)
     jdt = jdatetime.datetime.fromgregorian(datetime=value)
     month_name = PERSIAN_MONTHS[jdt.month - 1]
     return f"{fa_filter(jdt.day)} {month_name} {fa_filter(jdt.year)} — {fa_filter(jdt.strftime('%H:%M'))}"
@@ -103,6 +105,8 @@ def jdate_filter(value):
 def jtime_filter(value):
     if not value:
         return '—'
+    if hasattr(value, 'tzinfo') and value.tzinfo is not None:
+        value = value.astimezone().replace(tzinfo=None)
     jdt = jdatetime.datetime.fromgregorian(datetime=value)
     return fa_filter(jdt.strftime('%H:%M:%S'))
 

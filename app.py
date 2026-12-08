@@ -1,4 +1,4 @@
-from flask import Flask, render_template, url_for
+from flask import Flask, render_template, url_for, flash, redirect
 from flask_wtf.csrf import CSRFError
 from config import MYSQL_CONFIG, SECRET_KEY
 from extensions import db, csrf
@@ -62,7 +62,8 @@ def err403(e):
 
 @app.errorhandler(CSRFError)
 def err_csrf(e):
-    return render_template('message.html', icon='bi-shield-fill-check', title='خطای امنیتی', text='توکن امنیتی نامعتبر است.', back_label='بازگشت', back_url=url_for('auth.index')), 400
+    flash('توکن امنیتی نامعتبر است. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.', 'err')
+    return redirect(url_for('auth.index')), 400
 
 @app.errorhandler(500)
 def err500(e):
