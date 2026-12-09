@@ -34,13 +34,7 @@
         {% set student_link = url_for('student.take_quiz', token=quiz.token, _external=True) %}
         <div class="link-box">
             <input class="link-input" id="quiz-link" style="font-family: 'JB';" readonly value="{{ student_link }}">
-            <div class="link-actions">
-                <button type="button" class="btn btn-primary btn-sm" id="copy-btn">کپی لینک</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="share-btn"><i class="bi bi-share"></i> اشتراک‌گذاری لینک</button>
-            </div>
-        </div>
-        <div class="share-note" id="share-note" hidden>
-            <i class="bi bi-info-circle"></i> اشتراک‌گذاری بومی در مرورگر شما در دسترس نیست. از دکمه «کپی لینک» استفاده کنید.
+            <button type="button" class="btn btn-primary btn-sm" id="copy-btn">کپی لینک</button>
         </div>
 
         <div class="back-row">
@@ -129,26 +123,6 @@
             navigator.clipboard.writeText(inp.value).then(copied, fallback);
         } else {
             fallback();
-        }
-    });
-
-    document.getElementById('share-btn').addEventListener('click', function () {
-        var inp = document.getElementById('quiz-link');
-        var btn = this;
-        var link = inp.value;
-        var title = document.querySelector('.card-title');
-        title = title ? title.textContent.trim() : 'QuizDesk';
-        var shared = function () {
-            btn.innerHTML = '<i class="bi bi-check-lg"></i> اشتراک شد';
-            setTimeout(function () { btn.innerHTML = '<i class="bi bi-share"></i> اشتراک‌گذاری لینک'; }, 1800);
-        };
-        if (navigator.share) {
-            navigator.share({ title: title, text: 'لینک آزمون ' + title, url: link }).then(shared, function () {});
-        } else if (navigator.shareData !== undefined) {
-            navigator.shareData({ title: title, url: link });
-            shared();
-        } else {
-            document.getElementById('share-note').hidden = false;
         }
     });
 </script>

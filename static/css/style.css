@@ -693,7 +693,6 @@ body.light-theme .btn-app:hover {
 
 .link-box {
     display: flex;
-    flex-wrap: wrap;
     gap: 10px;
     align-items: center;
     background: var(--bg-soft);
@@ -704,7 +703,7 @@ body.light-theme .btn-app:hover {
 }
 
 .link-input {
-    flex: 1 1 100%;
+    flex: 1;
     direction: ltr;
     text-align: left;
     background: transparent;
@@ -714,36 +713,6 @@ body.light-theme .btn-app:hover {
     font-size: 13px;
     outline: none;
     min-width: 0;
-}
-
-.link-actions {
-    display: flex;
-    flex-direction: row;
-    gap: 6px;
-    flex: 1 1 100%;
-    justify-content: center;
-}
-
-.link-actions .btn {
-    flex: 1;
-    min-width: 0;
-}
-
-.share-note {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(251, 191, 36, 0.1);
-    color: #fbbf24;
-    border: 1px solid rgba(251, 191, 36, 0.3);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin: 10px 0 0;
-    font-size: 13px;
-}
-
-.share-note[hidden] {
-    display: none;
 }
 
 .back-row {
