@@ -715,6 +715,30 @@ body.light-theme .btn-app:hover {
     min-width: 0;
 }
 
+.link-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.share-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(251, 191, 36, 0.1);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 10px 0 0;
+    font-size: 13px;
+}
+
+.share-note[hidden] {
+    display: none;
+}
+
 .back-row {
     display: flex;
     flex-wrap: wrap;
@@ -2659,6 +2683,18 @@ body.light-theme .eggy.bottom-right > div {
 
     .link-box {
         padding: 10px;
+        flex-wrap: wrap;
+    }
+
+    .link-actions {
+        flex-direction: row;
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+
+    .link-actions .btn {
+        flex: 1;
+        max-width: 180px;
     }
 
     .landing-cta {
