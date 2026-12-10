@@ -295,6 +295,7 @@
                 setTimeout(function() {
                     block.remove();
                     renumber();
+                    scheduleSave();
                 }, 400);
             }
         });
@@ -318,6 +319,7 @@
 
     document.getElementById('add-q').addEventListener('click', function() {
         addQuestion();
+        scheduleSave();
     });
 
     var draftDB = null;
@@ -365,7 +367,9 @@
 
     function captureDraft() {
         var items = [];
-        var blocks = wrap.querySelectorAll('.q-block');
+        var blocks = Array.prototype.filter.call(wrap.querySelectorAll('.q-block'), function (b) {
+            return !b.classList.contains('collapsing');
+        });
         for (var k = 0; k < blocks.length; k++) {
             var b = blocks[k];
             var checked = b.querySelector('input[type=radio]:checked');
@@ -498,9 +502,19 @@
 
     document.getElementById('quiz-form').addEventListener('submit', function (e) {
         e.preventDefault();
+        if (wrap.querySelector('.q-block.collapsing')) {
+            setTimeout(function () {
+                var f = document.getElementById('quiz-form');
+                if (f.requestSubmit) f.requestSubmit();
+                else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+            }, 450);
+            return;
+        }
         var titleInput = document.querySelector('input[name="title"]');
         var timeInput = document.querySelector('input[name="time_limit"]');
-        var blocks = wrap.querySelectorAll('.q-block');
+        var blocks = Array.prototype.filter.call(wrap.querySelectorAll('.q-block'), function (b) {
+            return !b.classList.contains('collapsing');
+        });
 
         if (!titleInput.value.trim()) {
             e.preventDefault();
@@ -577,15 +591,22 @@
 
         fetch(form.action, { method: 'POST', body: new FormData(form) }).then(function (resp) {
             var target = resp.url || form.action;
-            if (resp.redirected) {
+            var success = resp.redirected && target.indexOf('/teacher/quiz/') > -1;
+            if (success) {
                 draftCleared = true;
                 idbDelete(draftDB, DRAFT_KEY).then(function () {
                     document.getElementById('draft-banner').hidden = true;
                     document.getElementById('draft-status').hidden = true;
                     window.location.href = target;
                 });
-            } else {
+            } else if (resp.redirected) {
                 window.location.href = target;
+            } else {
+                resp.text().then(function (html) {
+                    document.open();
+                    document.write(html);
+                    document.close();
+                });
             }
         }).catch(function () {
             window.location.href = form.action;
