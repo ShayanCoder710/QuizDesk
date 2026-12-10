@@ -17,6 +17,7 @@ app.config['MAX_FORM_MEMORY_SIZE'] = 20 * 1024 * 1024
 app.config['MAX_FORM_PARTS'] = 2000
 
 app.config['SECRET_KEY'] = SECRET_KEY
+app.config['WTF_CSRF_TIME_LIMIT'] = 86400
 app.config['SQLALCHEMY_DATABASE_URI'] = MYSQL_CONFIG
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'

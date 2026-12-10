@@ -13,6 +13,13 @@
 </header>
 
 <div class="shell" style="padding-bottom:50px;">
+    <div id="draft-banner" class="draft-banner" hidden>
+        <i class="bi bi-hourglass-split"></i>
+        <div class="draft-banner-text"><b>پیش‌نویس پیدا شد</b> <span id="draft-time"></span></div>
+        <button type="button" class="btn btn-primary btn-sm" id="draft-restore">بازیابی پیش‌نویس</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="draft-discard">حذف پیش‌نویس</button>
+    </div>
+    <p class="hint" id="draft-status" hidden>پیش‌نویس به‌صورت خودکار در مرورگر شما ذخیره می‌شود تا اگر بیرون رفتید، کارتان از دست نرود.</p>
     <form id="quiz-form" method="post" novalidate enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="question_count" id="question_count" value="0">
@@ -64,6 +71,36 @@
 </div>
 
 <style>
+    .draft-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        background: rgba(251, 191, 36, 0.1);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fbbf24;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin: 14px 0 0;
+        font-size: 14px;
+    }
+
+    .draft-banner[hidden] {
+        display: none;
+    }
+
+    .draft-banner-text {
+        flex: 1 1 auto;
+    }
+
+    #draft-status {
+        margin: 8px 0 0;
+    }
+
+    #draft-status[hidden] {
+        display: none;
+    }
+
     .q-block {
         transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, margin 0.3s ease-in-out, padding 0.3s ease-in-out, max-height 0.4s ease-in-out;
         overflow: hidden;
@@ -83,7 +120,9 @@
 </style>
 
 <script>
+{% set draft_key = quiz.token if quiz else 'new' %}
 (function () {
+    var DRAFT_KEY = {{ draft_key | tojson }};
     var wrap = document.getElementById('questions');
     var countInput = document.getElementById('question_count');
 
@@ -107,6 +146,8 @@
             textSpan.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + escHtml(input.files[0].name);
             label.classList.add('file-selected');
 
+            var newFlag = document.getElementById('remove_img_flag_' + index);
+            if (newFlag) newFlag.value = '0';
             if (removeBtn) removeBtn.style.display = '';
         } else {
             textSpan.textContent = 'برای انتخاب عکس کلیک کنید';
@@ -245,6 +286,7 @@
             '</div>';
 
         wrap.appendChild(div);
+        if (prefillData && prefillData.image_path) div.dataset.origImage = prefillData.image_path;
 
         div.querySelector('.q-remove').addEventListener('click', function (e) {
             var block = e.target.closest('.q-block');
@@ -278,7 +320,184 @@
         addQuestion();
     });
 
+    var draftDB = null;
+    var draftTimer = null;
+    var submitting = false;
+    var draftCleared = false;
+
+    function openDraftDB() {
+        return new Promise(function (resolve) {
+            var req = indexedDB.open('qd-drafts', 1);
+            req.onupgradeneeded = function () { req.result.createObjectStore('drafts'); };
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { resolve(null); };
+        });
+    }
+
+    function idbPut(db, key, value) {
+        return new Promise(function (resolve) {
+            if (!db) { resolve(false); return; }
+            var tx = db.transaction('drafts', 'readwrite');
+            tx.objectStore('drafts').put(value, key);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+        });
+    }
+
+    function idbGet(db, key) {
+        return new Promise(function (resolve) {
+            if (!db) { resolve(null); return; }
+            var rq = db.transaction('drafts', 'readonly').objectStore('drafts').get(key);
+            rq.onsuccess = function () { resolve(rq.result || null); };
+            rq.onerror = function () { resolve(null); };
+        });
+    }
+
+    function idbDelete(db, key) {
+        return new Promise(function (resolve) {
+            if (!db) { resolve(false); return; }
+            var tx = db.transaction('drafts', 'readwrite');
+            tx.objectStore('drafts').delete(key);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+        });
+    }
+
+    function captureDraft() {
+        var items = [];
+        var blocks = wrap.querySelectorAll('.q-block');
+        for (var k = 0; k < blocks.length; k++) {
+            var b = blocks[k];
+            var checked = b.querySelector('input[type=radio]:checked');
+            var fi = b.querySelector('input[type="file"]');
+            items.push({
+                id: b.querySelector('.question-id').value,
+                text: b.querySelector('.q-textarea').value,
+                option1: b.querySelector('.opt-input[name$="_opt1"]').value,
+                option2: b.querySelector('.opt-input[name$="_opt2"]').value,
+                option3: b.querySelector('.opt-input[name$="_opt3"]').value,
+                option4: b.querySelector('.opt-input[name$="_opt4"]').value,
+                correct: checked ? parseInt(checked.value, 10) : 0,
+                score: b.querySelector('.score-input').value,
+                image_path: b.dataset.origImage || '',
+                file: fi && fi.files && fi.files.length > 0 ? fi.files[0] : null,
+                fileName: fi && fi.files && fi.files.length > 0 ? fi.files[0].name : ''
+            });
+        }
+        return {
+            v: 1,
+            savedAt: Date.now(),
+            title: document.querySelector('input[name="title"]').value,
+            time_limit: document.querySelector('input[name="time_limit"]').value,
+            shuffle: document.querySelector('input[name="shuffle"]').checked,
+            show_answers: document.querySelector('input[name="show_answers"]').checked,
+            questions: items
+        };
+    }
+
+    function draftHasContent(d) {
+        if (!d) return false;
+        if (d.title && d.title.trim()) return true;
+        for (var i = 0; i < d.questions.length; i++) {
+            var q = d.questions[i];
+            if (q.text && q.text.trim()) return true;
+            if (q.option1 && q.option1.trim()) return true;
+            if (q.option2 && q.option2.trim()) return true;
+            if (q.option3 && q.option3.trim()) return true;
+            if (q.option4 && q.option4.trim()) return true;
+            if (q.file || q.image_path) return true;
+        }
+        return false;
+    }
+
+    function persistDraft() {
+        if (draftCleared) return;
+        var d = captureDraft();
+        if (!draftHasContent(d)) {
+            idbDelete(draftDB, DRAFT_KEY).then(function () {
+                document.getElementById('draft-banner').hidden = true;
+            });
+            return;
+        }
+        idbPut(draftDB, DRAFT_KEY, d).then(function (ok) {
+            if (ok) document.getElementById('draft-status').hidden = false;
+        });
+    }
+
+    function scheduleSave() {
+        if (draftTimer) clearTimeout(draftTimer);
+        draftTimer = setTimeout(persistDraft, 900);
+    }
+
+    function applyDraft(d) {
+        document.querySelector('input[name="title"]').value = d.title || '';
+        document.querySelector('input[name="time_limit"]').value = d.time_limit || '';
+        document.querySelector('input[name="shuffle"]').checked = !!d.shuffle;
+        document.querySelector('input[name="show_answers"]').checked = !!d.show_answers;
+        wrap.innerHTML = '';
+        var prefills = d.questions.map(function (q) {
+            return {
+                id: q.id || '',
+                text: q.text || '',
+                option1: q.option1 || '',
+                option2: q.option2 || '',
+                option3: q.option3 || '',
+                option4: q.option4 || '',
+                correct: q.correct ? parseInt(q.correct, 10) : 0,
+                score: (q.score !== undefined && q.score !== null && q.score !== '') ? q.score : 1,
+                image_path: q.image_path || ''
+            };
+        });
+        prefills.forEach(function (p) { addQuestion(p); });
+        var blocks = wrap.querySelectorAll('.q-block');
+        for (var i = 0; i < d.questions.length; i++) {
+            if (d.questions[i].file && blocks[i]) {
+                var dt = new DataTransfer();
+                dt.items.add(new File([d.questions[i].file], d.questions[i].fileName || 'image.png', { type: d.questions[i].file.type || 'image/png' }));
+                var fi = blocks[i].querySelector('input[type="file"]');
+                fi.files = dt.files;
+                updateFileName(fi, 'label-' + i);
+            }
+        }
+        renumber();
+    }
+
+    openDraftDB().then(function (db) {
+        draftDB = db;
+        return idbGet(db, DRAFT_KEY);
+    }).then(function (d) {
+        if (d && draftHasContent(d)) {
+            document.getElementById('draft-banner').hidden = false;
+            document.getElementById('draft-time').textContent = 'از ' + new Date(d.savedAt).toLocaleString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+        }
+    });
+
+    document.getElementById('draft-restore').addEventListener('click', function () {
+        idbGet(draftDB, DRAFT_KEY).then(function (d) {
+            if (d && draftHasContent(d)) {
+                applyDraft(d);
+                idbDelete(draftDB, DRAFT_KEY);
+                document.getElementById('draft-banner').hidden = true;
+            }
+        });
+    });
+
+    document.getElementById('draft-discard').addEventListener('click', function () {
+        idbDelete(draftDB, DRAFT_KEY).then(function () {
+            document.getElementById('draft-banner').hidden = true;
+        });
+    });
+
+    var quizForm = document.getElementById('quiz-form');
+    quizForm.addEventListener('input', scheduleSave);
+    quizForm.addEventListener('change', scheduleSave);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') persistDraft();
+    });
+    window.addEventListener('beforeunload', persistDraft);
+
     document.getElementById('quiz-form').addEventListener('submit', function (e) {
+        e.preventDefault();
         var titleInput = document.querySelector('input[name="title"]');
         var timeInput = document.querySelector('input[name="time_limit"]');
         var blocks = wrap.querySelectorAll('.q-block');
@@ -349,6 +568,28 @@
                 scoreInput.style.borderColor = '';
             }
         }
+
+        if (submitting) return;
+        submitting = true;
+        var form = this;
+        var submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+
+        fetch(form.action, { method: 'POST', body: new FormData(form) }).then(function (resp) {
+            var target = resp.url || form.action;
+            if (resp.redirected) {
+                draftCleared = true;
+                idbDelete(draftDB, DRAFT_KEY).then(function () {
+                    document.getElementById('draft-banner').hidden = true;
+                    document.getElementById('draft-status').hidden = true;
+                    window.location.href = target;
+                });
+            } else {
+                window.location.href = target;
+            }
+        }).catch(function () {
+            window.location.href = form.action;
+        });
     });
 
     document.addEventListener('input', function(e) {
