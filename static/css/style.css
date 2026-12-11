@@ -324,6 +324,7 @@ body.light-theme .btn-app:hover {
 
 .topbar-in {
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
     justify-content: space-between;
     height: 62px;
