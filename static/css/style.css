@@ -335,13 +335,13 @@ body.light-theme .btn-app:hover {
     display: flex;
     flex-direction: row-reverse;
     align-items: center;
-    font-size: 23px;
+    font-size: 17px;
     font-family: "JB";
 }
 
 .logo-img {
     user-select: none;
-    width: 55px;
+    width: 40px;
     height: auto;
     border-radius: 50%;
     object-fit: cover;
@@ -2472,11 +2472,11 @@ body.light-theme .eggy.bottom-right > div {
     }
 
     .logo {
-        font-size: 18px;
+        font-size: 16px;
     }
 
     .logo-img {
-        width: 42px;
+        width: 38px;
     }
 
     .topbar-actions {
