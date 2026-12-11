@@ -59,7 +59,7 @@
                 </div>
 
                 <div class="q-text-content">
-                    {{ q.text }}
+                    {{ q.text|safe }}
                 </div>
 
                 {% if q.image_path %}

@@ -52,12 +52,21 @@
             var toggleBtn = document.getElementById('theme-toggle');
             var themeIcon = document.getElementById('theme-icon');
             var body = document.body;
+            var darkLogo = '{{ url_for("static", filename="images/logo.png") }}';
+            var lightLogo = '{{ url_for("static", filename="images/light-logo.png") }}';
+
+            function syncLogo() {
+                var src = body.classList.contains('light-theme') ? lightLogo : darkLogo;
+                var imgs = document.querySelectorAll('.logo-img');
+                for (var i = 0; i < imgs.length; i++) imgs[i].src = src;
+            }
 
             var savedTheme = localStorage.getItem('theme');
             if (savedTheme === 'light') {
                 body.classList.add('light-theme');
                 themeIcon.className = 'bi bi-moon';
             }
+            syncLogo();
 
             toggleBtn.addEventListener('click', function () {
                 if (body.classList.contains('light-theme')) {
@@ -69,6 +78,7 @@
                     localStorage.setItem('theme', 'light');
                     themeIcon.className = 'bi bi-moon';
                 }
+                syncLogo();
             });
         })();
     </script>
