@@ -333,6 +333,7 @@ body.light-theme .btn-app:hover {
 
 .logo {
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
     font-size: 23px;
     font-family: "JB";
