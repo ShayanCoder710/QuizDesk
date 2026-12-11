@@ -1,11 +1,8 @@
 import json
 import os
-import re
 import secrets
 import hashlib
 import hmac
-import html
-from html.parser import HTMLParser
 from pathlib import Path
 from datetime import datetime
 import jdatetime
@@ -13,59 +10,6 @@ from flask import session, abort, current_app
 from sqlalchemy.orm import joinedload
 from extensions import db
 from models import Quiz, Submission, Answer
-
-RICH_TAGS = {'p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol', 'li', 'div', 'span',
-            'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'pre', 'code'}
-RICH_SKIP = {'script', 'style', 'iframe', 'object', 'embed', 'math', 'svg', 'form', 'link', 'meta'}
-
-
-class _RichParser(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.out = []
-        self.skip_depth = 0
-
-    def handle_starttag(self, tag, attrs):
-        if tag in RICH_SKIP:
-            self.skip_depth += 1
-            return
-        if self.skip_depth:
-            return
-        if tag in RICH_TAGS:
-            self.out.append('<' + tag + '>')
-
-    def handle_startendtag(self, tag, attrs):
-        if self.skip_depth or tag not in RICH_TAGS:
-            return
-        self.out.append('<' + tag + '/>')
-
-    def handle_endtag(self, tag):
-        if tag in RICH_SKIP:
-            if self.skip_depth:
-                self.skip_depth -= 1
-            return
-        if self.skip_depth:
-            return
-        if tag in RICH_TAGS:
-            self.out.append('</' + tag + '>')
-
-    def handle_data(self, data):
-        if self.skip_depth:
-            return
-        self.out.append(html.escape(data, quote=False))
-
-
-def sanitize_rich_text(raw):
-    if not raw:
-        return ''
-    p = _RichParser()
-    p.feed(raw)
-    p.close()
-    return ''.join(p.out).strip()
-
-
-def rich_plain_length(raw_html):
-    return len(re.sub(r'<[^>]+>', '', raw_html or '').strip())
 
 def hash_password(password):
     salt = secrets.token_hex(16)

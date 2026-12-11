@@ -82,14 +82,14 @@ def create_quiz():
         questions = []
         redisplay = []
         for i in range(count):
-            text = func.sanitize_rich_text(request.form.get(f'q{i}_text', ''))
+            text = request.form.get(f'q{i}_text', '').strip()
             opts = [request.form.get(f'q{i}_opt{j}', '').strip() for j in range(1, 5)]
             correct_raw = request.form.get(f'q{i}_correct', '')
             score_raw = request.form.get(f'q{i}_score', '1').strip()
             image_file = request.files.get(f'q{i}_image')
             ok = True
 
-            if not func.rich_plain_length(text) or func.rich_plain_length(text) > 600:
+            if not text or len(text) > 600:
                 errors.append(f'سوال {i + 1}: متن سوال را کامل بنویسید.')
                 ok = False
             if any((not o) or len(o) > 300 for o in opts):
@@ -207,7 +207,7 @@ def edit_quiz(token):
         parsed = []
         redisplay = []
         for i in range(question_count):
-            text = func.sanitize_rich_text(request.form.get(f'q{i}_text', ''))
+            text = request.form.get(f'q{i}_text', '').strip()
             opts = [request.form.get(f'q{i}_opt{j}', '').strip() for j in range(1, 5)]
             correct_raw = request.form.get(f'q{i}_correct', '')
             score_raw = request.form.get(f'q{i}_score', '1').strip()
@@ -216,7 +216,7 @@ def edit_quiz(token):
             old = old_questions.get(int(old_id)) if old_id.isdigit() else None
             ok = True
 
-            if not func.rich_plain_length(text) or func.rich_plain_length(text) > 600:
+            if not text or len(text) > 600:
                 errors.append(f'سوال {i + 1}: متن سوال را کامل بنویسید.')
                 ok = False
             if any(not o or len(o) > 300 for o in opts):

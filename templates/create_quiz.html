@@ -1,10 +1,5 @@
 {% extends 'base.html' %}
 {% block title %}{{ 'ویرایش آزمون' if quiz else 'ساخت آزمون جدید' }}{% endblock %}
-
-{% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='js/quill/quill.snow.css') }}?v={{ mtime }}">
-{% endblock %}
-
 {% block content %}
 <header class="topbar">
     <div class="shell topbar-in">
@@ -123,10 +118,6 @@
         border: 1px solid transparent !important;
     }
 </style>
-
-<script src="{{ url_for('static', filename='js/quill/quill.min.js') }}?v={{ mtime }}"></script>
-<script>window.quill = window.Quill;</script>
-<script src="{{ url_for('static', filename='js/quill/quill1-table.js') }}?v={{ mtime }}"></script>
 
 <script>
 {% set draft_key = quiz.token if quiz else 'new' %}
@@ -253,7 +244,7 @@
                 '</label>';
         }
 
-        var textareaContent = prefillData ? (prefillData.text || '') : '';
+        var textareaContent = prefillData ? escHtml(prefillData.text) : '';
         var uploadText = prefillData && prefillData.image_path ? '<i class="bi bi-check-circle-fill"></i> ' + escHtml(prefillData.image_path) : 'برای انتخاب عکس کلیک کنید';
         var scoreValue = (prefillData && prefillData.score !== undefined && prefillData.score !== null) ? prefillData.score : 1;
 
@@ -272,10 +263,7 @@
             '<input type="hidden" class="question-id" name="q' + i + '_id" value="' + (prefillData && prefillData.id ? prefillData.id : '') + '">' +
             '<div class="field">' +
                 '<label>متن سوال</label>' +
-                '<div class="q-rich">' +
-                    '<div class="q-rich-edit"></div>' +
-                    '<input type="hidden" class="q-textarea" name="q' + i + '_text">' +
-                '</div>' +
+                '<textarea class="input q-textarea" name="q' + i + '_text" placeholder="صورت سوال را بنویسید..." rows="2">' + textareaContent + '</textarea>' +
             '</div>' +
             '<div class="field">' +
                 '<label>تصویر سوال (اختیاری)</label>' +
@@ -299,7 +287,6 @@
 
         wrap.appendChild(div);
         if (prefillData && prefillData.image_path) div.dataset.origImage = prefillData.image_path;
-        initRichEditor(div, textareaContent);
 
         div.querySelector('.q-remove').addEventListener('click', function (e) {
             var block = e.target.closest('.q-block');
@@ -312,33 +299,6 @@
                 }, 400);
             }
         });
-    }
-
-    Quill.register('modules/table', quill1Table);
-
-    var RICH_TOOLBAR = [
-        ['bold', 'italic'],
-        [{ header: [1, 2, 3, 4, 5, 6] }],
-        [{ list: 'bullet' }, { list: 'ordered' }],
-        ['code-block'],
-        { table: ['insert', 'append-row-above', 'append-row-below', 'append-col-before', 'append-col-after', 'remove-row', 'remove-col', 'remove-table'] }
-    ];
-
-    function initRichEditor(block, initialHtml) {
-        var edit = block.querySelector('.q-rich-edit');
-        var q = new Quill(edit, {
-            theme: 'snow',
-            placeholder: 'صورت سوال را بنویسید...',
-            modules: { toolbar: RICH_TOOLBAR }
-        });
-        if (initialHtml) q.setContents(q.clipboard.convert({ html: initialHtml }));
-        q.on('text-change', function () {
-            var rich = edit.closest('.q-rich');
-            rich.classList.remove('q-rich-invalid');
-            rich.querySelector('.q-textarea').value = q.root.innerHTML;
-            scheduleSave();
-        });
-        block.querySelector('.q-textarea').value = q.root.innerHTML;
     }
 
     var prefill = {{ prefill | tojson }};
@@ -590,27 +550,15 @@
             var texts = b.querySelectorAll('.q-textarea, .opt-input');
 
             for (var t = 0; t < texts.length; t++) {
-                var isRich = texts[t].classList.contains('q-textarea');
-                var empty = isRich
-                    ? !texts[t].closest('.q-rich').querySelector('.q-rich-edit').textContent.trim()
-                    : !texts[t].value.trim();
-                if (empty) {
+                if (!texts[t].value.trim()) {
                     e.preventDefault();
                     alert('لطفاً همه‌ی فیلدهای متنی سوال ' + toFa(k + 1) + ' را پر کنید.');
-                    if (isRich) {
-                        var rich = texts[t].closest('.q-rich');
-                        rich.classList.add('q-rich-invalid');
-                        rich.querySelector('.q-rich-edit').focus();
-                        rich.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    } else {
-                        texts[t].focus();
-                        texts[t].style.borderColor = 'var(--err)';
-                        texts[t].scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
+                    texts[t].focus();
+                    texts[t].style.borderColor = 'var(--err)';
+                    texts[t].scrollIntoView({ behavior: 'smooth', block: 'center' });
                     return;
                 } else {
-                    if (isRich) texts[t].closest('.q-rich').classList.remove('q-rich-invalid');
-                    else texts[t].style.borderColor = '';
+                    texts[t].style.borderColor = '';
                 }
             }
 
