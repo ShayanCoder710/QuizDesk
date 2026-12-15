@@ -273,6 +273,7 @@
             '<div class="field">' +
                 '<label>متن سوال</label>' +
                 '<div class="q-rich">' +
+                    richToolbarHtml() +
                     '<div class="q-rich-edit"></div>' +
                     '<input type="hidden" class="q-textarea" name="q' + i + '_text">' +
                 '</div>' +
@@ -316,26 +317,61 @@
 
     Quill.register('modules/table', quill1Table);
 
-    var RICH_TOOLBAR = [
-        { table: quill1Table.tableOptions() },
-        ['bold', 'italic'],
-        [{ header: [1, 2, 3, 4, 5, 6] }],
-        [{ list: 'bullet' }, { list: 'ordered' }],
-        ['code-block']
-    ];
+    var TABLE_OPERATIONS = ['insert', 'append-row-above', 'append-row-below', 'append-col-before', 'append-col-after', 'remove-row', 'remove-col', 'remove-table'];
+
+    function richToolbarHtml() {
+        var presets = quill1Table.tableOptions().map(function (v) {
+            return '<option value="' + v + '"></option>';
+        }).join('');
+        var ops = TABLE_OPERATIONS.map(function (v) {
+            return '<option value="' + v + '"></option>';
+        }).join('');
+        return '<div class="q-ql-bar ql-toolbar ql-snow" dir="rtl">' +
+            '<select class="ql-table" style="display: none;">' + presets + '</select>' +
+            '<select class="ql-table" style="display: none;">' + ops + '</select>' +
+            '<span class="ql-formats"><button type="button" class="ql-bold" value="bold"></button><button type="button" class="ql-italic" value="italic"></button></span>' +
+            '<span class="ql-formats"><select class="ql-header"><option selected></option><option value="1">H1</option><option value="2">H2</option><option value="3">H3</option><option value="4">H4</option><option value="5">H5</option><option value="6">H6</option></select></span>' +
+            '<span class="ql-formats"><button type="button" class="ql-list" data-list="bullet"></button><button type="button" class="ql-list" data-list="ordered"></button></span>' +
+            '<span class="ql-formats"><button type="button" class="ql-code-block" value="code-block"></button></span>' +
+            '</div>';
+    }
+
+    var RICH_ICONS = {
+        'bold': '<svg viewBox="0 0 18 18"><path class="ql-stroke" d="M5,4H9.5A2.5,2.5,0,0,1,12,6.5v0A2.5,2.5,0,0,1,9.5,9H5A0,0,0,0,1,5,9V4A0,0,0,0,1,5,4Z"></path><path class="ql-stroke" d="M5,9h5.5A2.5,2.5,0,0,1,13,11.5v0A2.5,2.5,0,0,1,10.5,14H5a0,0,0,0,1,0,0V9A0,0,0,0,1,5,9Z"></path></svg>',
+        'italic': '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="7" x2="13" y1="4" y2="4"></line><line class="ql-stroke" x1="5" x2="11" y1="14" y2="14"></line><line class="ql-stroke" x1="8" x2="10" y1="14" y2="4"></line></svg>',
+        'list-bullet': '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="6" x2="15" y1="4" y2="4"></line><line class="ql-stroke" x1="6" x2="15" y1="9" y2="9"></line><line class="ql-stroke" x1="6" x2="15" y1="14" y2="14"></line><line class="ql-stroke" x1="3" x2="3" y1="4" y2="4"></line><line class="ql-stroke" x1="3" x2="3" y1="9" y2="9"></line><line class="ql-stroke" x1="3" x2="3" y1="14" y2="14"></line></svg>',
+        'list-ordered': '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="7" x2="15" y1="4" y2="4"></line><line class="ql-stroke" x1="7" x2="15" y1="9" y2="9"></line><line class="ql-stroke" x1="7" x2="15" y1="14" y2="14"></line><line class="ql-stroke ql-thin" x1="2.5" x2="4.5" y1="5.5" y2="5.5"></line><path class="ql-fill" d="M3.5,6A0.5,0.5,0,0,1,3,5.5V3.085l-0.276.138A0.5,0.5,0,0,1,2.053,3c-0.124-.247-0.023-0.324.224-.447l1-.5A0.5,0.5,0,0,1,4,2.5v3A0.5,0.5,0,0,1,3.5,6Z"></path><path class="ql-stroke ql-thin" d="M4.5,10.5h-2c0-.234,1.85-1.076,1.85-2.234A0.959,0.959,0,0,0,2.5,8.156"></path><path class="ql-stroke ql-thin" d="M2.5,14.846a0.959,0.959,0,0,0,1.85-.109A0.7,0.7,0,0,0,3.75,14a0.688,0.688,0,0,0,.6-0.736,0.959,0.959,0,0,0-1.85-.109"></path></svg>',
+        'code-block': '<svg viewBox="0 0 18 18"><polyline class="ql-even ql-stroke" points="5 7 3 9 5 11"></polyline><polyline class="ql-even ql-stroke" points="13 7 15 9 13 11"></polyline><line class="ql-stroke" x1="10" x2="8" y1="5" y2="13"></line></svg>'
+    };
+
+    function decorateToolbar(tb) {
+        tb.querySelectorAll('button').forEach(function (b) {
+            var key = b.classList.contains('ql-list') ? 'list-' + b.getAttribute('data-list') : b.getAttribute('value');
+            if (key && RICH_ICONS[key]) b.innerHTML = RICH_ICONS[key];
+        });
+    }
 
     function initRichEditor(block, initialHtml) {
         var edit = block.querySelector('.q-rich-edit');
+        var tb = block.querySelector('.q-ql-bar');
         var q = new Quill(edit, {
             theme: 'snow',
             placeholder: 'صورت سوال را بنویسید...',
-            modules: { toolbar: RICH_TOOLBAR, table: quill1Table.tableOptions() }
+            modules: { toolbar: tb, table: quill1Table.tableOptions() }
         });
+        decorateToolbar(tb);
         if (initialHtml) q.setContents(q.clipboard.convert({ html: initialHtml }));
         q.on('text-change', function () {
             var rich = edit.closest('.q-rich');
             rich.classList.remove('q-rich-invalid');
             rich.querySelector('.q-textarea').value = q.root.innerHTML;
+            var hl = tb.querySelector('.ql-header .ql-picker-label');
+            if (hl) {
+                var chev = hl.querySelector('svg');
+                var fmt = q.getFormat();
+                hl.textContent = fmt.header ? 'H' + fmt.header : '';
+                if (chev) hl.appendChild(chev);
+            }
             scheduleSave();
         });
         block.querySelector('.q-textarea').value = q.root.innerHTML;

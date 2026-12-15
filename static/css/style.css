@@ -347,6 +347,32 @@ body .q-rich .ql-toolbar .ql-picker-item.ql-selected {
     color: var(--accent);
 }
 
+body .q-rich .q-ql-bar {
+    border-radius: 12px;
+    border-bottom: 1px solid #3a3a3a;
+    margin-bottom: 8px;
+}
+
+body .q-rich .ql-toolbar select {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    height: 30px;
+    min-width: 34px;
+    padding: 0 8px;
+}
+
+body .q-rich .q-ql-bar .ql-formats {
+    margin-inline-start: 4px;
+}
+
+body .q-rich .q-ql-bar .ql-formats button + button {
+    margin-inline-start: 2px;
+}
+
 body .q-rich-edit {
     height: auto;
 }
@@ -354,7 +380,7 @@ body .q-rich-edit {
 body .q-rich-edit .ql-editor {
     background: #161616;
     border: 1px solid #3a3a3a;
-    border-radius: 0 0 12px 12px;
+    border-radius: 12px;
     color: var(--text);
     font-family: 'IranYekan';
     font-size: 16.6px;
