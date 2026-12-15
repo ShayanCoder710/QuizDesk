@@ -317,11 +317,11 @@
     Quill.register('modules/table', quill1Table);
 
     var RICH_TOOLBAR = [
+        { table: quill1Table.tableOptions() },
         ['bold', 'italic'],
         [{ header: [1, 2, 3, 4, 5, 6] }],
         [{ list: 'bullet' }, { list: 'ordered' }],
-        ['code-block'],
-        { table: ['insert', 'append-row-above', 'append-row-below', 'append-col-before', 'append-col-after', 'remove-row', 'remove-col', 'remove-table'] }
+        ['code-block']
     ];
 
     function initRichEditor(block, initialHtml) {
@@ -329,7 +329,7 @@
         var q = new Quill(edit, {
             theme: 'snow',
             placeholder: 'صورت سوال را بنویسید...',
-            modules: { toolbar: RICH_TOOLBAR }
+            modules: { toolbar: RICH_TOOLBAR, table: quill1Table.tableOptions() }
         });
         if (initialHtml) q.setContents(q.clipboard.convert({ html: initialHtml }));
         q.on('text-change', function () {
