@@ -1873,6 +1873,10 @@ body.light-theme .danger-zone {
     z-index: 100;
 }
 
+.theme-toggle-btn i {
+    transform: translateY(2px);
+}
+
 .theme-toggle-btn:hover {
     transform: scale(1.1);
     border-color: var(--accent);
