@@ -316,6 +316,7 @@
     }
 
     Quill.register('modules/table', quill1Table);
+    quill1Table.register();
 
     var TABLE_OPERATIONS = ['insert', 'append-row-above', 'append-row-below', 'append-col-before', 'append-col-after', 'remove-row', 'remove-col', 'remove-table'];
 
@@ -327,8 +328,8 @@
             return '<option value="' + v + '"></option>';
         }).join('');
         return '<div class="q-ql-bar ql-toolbar ql-snow" dir="rtl">' +
-            '<select class="ql-table" style="display: none;">' + presets + '</select>' +
-            '<select class="ql-table" style="display: none;">' + ops + '</select>' +
+            '<select class="ql-table">' + presets + '</select>' +
+            '<select class="ql-table">' + ops + '</select>' +
             '<span class="ql-formats"><button type="button" class="ql-bold" value="bold"></button><button type="button" class="ql-italic" value="italic"></button></span>' +
             '<span class="ql-formats"><select class="ql-header"><option selected></option><option value="1">H1</option><option value="2">H2</option><option value="3">H3</option><option value="4">H4</option><option value="5">H5</option><option value="6">H6</option></select></span>' +
             '<span class="ql-formats"><button type="button" class="ql-list" data-list="bullet"></button><button type="button" class="ql-list" data-list="ordered"></button></span>' +
@@ -354,13 +355,22 @@
     function initRichEditor(block, initialHtml) {
         var edit = block.querySelector('.q-rich-edit');
         var tb = block.querySelector('.q-ql-bar');
+        if (initialHtml) edit.innerHTML = initialHtml;
         var q = new Quill(edit, {
             theme: 'snow',
             placeholder: 'صورت سوال را بنویسید...',
             modules: { toolbar: tb, table: quill1Table.tableOptions() }
         });
         decorateToolbar(tb);
-        if (initialHtml) q.setContents(q.clipboard.convert({ html: initialHtml }));
+        tb.querySelectorAll('.ql-picker.ql-table').forEach(function (p) {
+            var sel = p.nextElementSibling;
+            if (!(sel && sel.tagName === 'SELECT')) sel = p.querySelector('select');
+            var v = '';
+            if (sel) for (var oi = 0; oi < sel.options.length; oi++) {
+                if (sel.options[oi].value) { v = sel.options[oi].value; break; }
+            }
+            p.classList.add(v.indexOf('newtable_') === 0 ? 'q-tblpreset' : 'q-tblops');
+        });
         q.on('text-change', function () {
             var rich = edit.closest('.q-rich');
             rich.classList.remove('q-rich-invalid');

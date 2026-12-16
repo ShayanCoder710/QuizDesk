@@ -400,6 +400,34 @@ body .q-rich-edit .ql-editor table th {
     white-space: normal;
 }
 
+body .q-rich .q-ql-bar .ql-picker.ql-table .ql-picker-label {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    line-height: 30px;
+    padding: 0;
+}
+
+body .q-rich .q-ql-bar .ql-picker.ql-table .ql-picker-label::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 6px auto 0;
+    background-color: var(--text);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2.5' y='3' width='13' height='12' rx='1.5'/%3E%3Cpath d='M2.5 7.5h13M2.5 12h13M7.5 3v12M11.5 3v12'/%3E%3C/g%3E%3C/svg%3E") center / 18px 18px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2.5' y='3' width='13' height='12' rx='1.5'/%3E%3Cpath d='M2.5 7.5h13M2.5 12h13M7.5 3v12M11.5 3v12'/%3E%3C/g%3E%3C/svg%3E") center / 18px 18px no-repeat;
+}
+
+body .q-rich .q-ql-bar .ql-picker.q-tblops .ql-picker-label::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2.5' y='3' width='9' height='9' rx='1.5'/%3E%3Cpath d='M2.5 7.5h9M7 3v9'/%3E%3Cpath d='M14 9.5v6M11 12.5h6'/%3E%3C/g%3E%3C/svg%3E") center / 18px 18px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2.5' y='3' width='9' height='9' rx='1.5'/%3E%3Cpath d='M2.5 7.5h9M7 3v9'/%3E%3Cpath d='M14 9.5v6M11 12.5h6'/%3E%3C/g%3E%3C/svg%3E") center / 18px 18px no-repeat;
+}
+
+body .q-rich .q-ql-bar .ql-picker.ql-table.ql-dropdown .ql-picker-label::before {
+    background-color: var(--accent);
+}
+
 body .q-rich-edit.ql-focus .ql-editor {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(14, 165, 233, .18);
