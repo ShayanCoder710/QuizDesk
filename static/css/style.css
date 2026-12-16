@@ -793,7 +793,6 @@ body .q-rich-invalid .ql-editor {
 .q-block .q-textarea {
     height: auto;
     min-height: 78px;
-    max-width: 560px;
     padding: 12px 14px;
     resize: vertical;
     line-height: 1.7;
