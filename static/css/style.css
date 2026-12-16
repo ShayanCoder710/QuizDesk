@@ -1693,14 +1693,14 @@ body.exam-page * {
 }
 
 body.light-theme {
-    --bg: #f5f5f5;
-    --bg-soft: #ffffff;
+    --bg: #ffffff;
+    --bg-soft: #fafafa;
     --card: #ffffff;
-    --card-2: #f0f0f0;
-    --border: #e0e0e0;
+    --card-2: #f6f6f7;
+    --border: #e5e5e5;
     --text: #1a1a1a;
     --muted: #666666;
-    --track: #d6d6d6;
+    --track: #e0e0e0;
 }
 
 body.light-theme .exam-top {
