@@ -378,8 +378,10 @@ def quiz_detail(token):
         return redirect(url_for('auth.login'))
     quiz = func.owned_quiz_or_404(token)
     done = [s for s in quiz.submissions if s.submitted_at]
+    active = [s for s in quiz.submissions if not s.submitted_at]
     max_score = sum(q.score for q in quiz.questions)
-    return render_template('quiz_detail.html', quiz=quiz, done_count=len(done), max_score=max_score)
+    return render_template('quiz_detail.html', quiz=quiz, done_count=len(done), max_score=max_score,
+                           has_active=bool(active), has_finished=bool(done))
 
 @bp.route('/teacher/quiz/<token>/delete', methods=['POST'])
 def delete_quiz(token):

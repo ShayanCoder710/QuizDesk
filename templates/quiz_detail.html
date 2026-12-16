@@ -27,6 +27,24 @@
             {% endif %}
         </div>
 
+        {% if has_active %}
+        <div class="card warn-card" style="margin-bottom: 16px; padding: 14px 16px;">
+            <h3><i class="bi bi-exclamation-triangle-fill"></i> آزمون در جریان است</h3>
+            <p style="font-size: 13px; color: #fbbf24; margin: 0; line-height: 1.8;">
+                یک یا چند دانش‌آموز شروع کرده‌اند و هنوز ثبت نهایی نکرده‌اند. تا آن‌ها پاسخ‌هایشان را ثبت نکنند،
+                این آزمون قابل ویرایش نیست و در پنل با نشان «قفل شده» نمایش داده می‌شود.
+            </p>
+        </div>
+        {% elif has_finished %}
+        <div class="card warn-card" style="margin-bottom: 16px; padding: 14px 16px;">
+            <h3><i class="bi bi-lock-fill"></i> ویرایش این آزمون قفل است</h3>
+            <p style="font-size: 13px; color: #fbbf24; margin: 0; line-height: 1.8;">
+                دانش‌آموزان در این آزمون شرکت کرده‌اند و نمرات ثبت شده است. برای حفظ یکپارچگی نتایج،
+                ویرایش سوالات ممکن نیست؛ در صورت نیاز، یک آزمون جدید بسازید.
+            </p>
+        </div>
+        {% endif %}
+
         <p style="color:var(--muted); font-size:13px;">
             این لینک را برای دانش‌آموزان خود بفرستید. آن‌ها بدون نیاز به لاگین وارد آزمون می‌شوند:
         </p>

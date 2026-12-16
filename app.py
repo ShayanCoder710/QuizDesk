@@ -21,6 +21,7 @@ app.config['WTF_CSRF_TIME_LIMIT'] = 86400
 app.config['SQLALCHEMY_DATABASE_URI'] = MYSQL_CONFIG
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.config['SEND_FILE_MAX_AGE'] = 300
 
 def send_file_max_age(filename):

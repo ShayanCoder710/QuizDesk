@@ -60,6 +60,7 @@ def login():
             session['teacher_id'] = teacher.id
             session['teacher_name'] = teacher.name
             session['teacher_username'] = teacher.username
+            session.permanent = True
             flash(f'{teacher.name} عزیز، خوش آمدید', 'ok')
             return redirect(url_for('teacher.panel'))
         flash('نام کاربری یا رمز عبور اشتباه است.', 'err')
