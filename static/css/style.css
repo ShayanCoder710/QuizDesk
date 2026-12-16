@@ -790,6 +790,15 @@ body .q-rich-invalid .ql-editor {
     margin-bottom: 14px;
 }
 
+.q-block .q-textarea {
+    height: auto;
+    min-height: 78px;
+    max-width: 560px;
+    padding: 12px 14px;
+    resize: vertical;
+    line-height: 1.7;
+}
+
 .q-num {
     color: var(--accent);
 }
