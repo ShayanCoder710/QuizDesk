@@ -144,9 +144,20 @@ def finalize_submission(sub, form_data):
     db.session.commit()
 
 FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
+FA_TO_ASCII = {ch: str(i) for i, ch in enumerate('0123456789')}
+FA_TO_ASCII.update({ch: str(i) for i, ch in enumerate(FA_DIGITS)})
+FA_TO_ASCII.update({'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'})
 
 def fa_filter(value):
-    return ''.join(FA_DIGITS[int(ch)] if ch.isdigit() else ('٫' if ch == '.' else ch) for ch in str(value))
+    out = []
+    for ch in str(value):
+        if ch in FA_TO_ASCII:
+            out.append(FA_DIGITS[int(FA_TO_ASCII[ch])])
+        elif ch == '.':
+            out.append('٫')
+        else:
+            out.append(ch)
+    return ''.join(out)
 
 PERSIAN_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
 def jdate_filter(value):
@@ -169,9 +180,6 @@ def jtime_filter(value):
 def font_file_url(filename):
     path = os.path.abspath(os.path.join(current_app.root_path, 'static', 'fonts', filename))
     return Path(path).as_uri()
-
-FA_TO_ASCII = {ch: str(i) for i, ch in enumerate(FA_DIGITS)}
-FA_TO_ASCII.update({'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'})
 
 def fa_to_ascii(text):
     if not text:
