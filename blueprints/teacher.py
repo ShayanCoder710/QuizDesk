@@ -472,7 +472,7 @@ def quiz_results_pdf(token):
         pdf_file = HTML(string=html_content).write_pdf()
     except (OSError, ValueError) as e:
         current_app.logger.error('PDF render failed for quiz %s: %s', quiz.token, e)
-        return render_template('message.html', title='خطا در ساخت PDF',
+        return render_template('message.html', icon='bi-exclamation-octagon-fill', title='خطا در ساخت PDF',
                                text='ساخت فایل PDF ممکن نشد. لطفاً دوباره تلاش کنید.',
                                back_url=url_for('teacher.quiz_results', token=quiz.token),
                                back_label='بازگشت به نتایج'), 500
