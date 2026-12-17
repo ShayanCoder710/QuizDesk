@@ -1,4 +1,5 @@
-from flask import Flask, render_template, url_for, flash, redirect, current_app
+from flask import Flask, render_template, url_for, flash, redirect, current_app, request
+from flask.sessions import SecureCookieSessionInterface
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 from config import MYSQL_CONFIG, SECRET_KEY
@@ -23,6 +24,12 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.config['SEND_FILE_MAX_AGE'] = 300
+
+class SecureSessionInterface(SecureCookieSessionInterface):
+    def get_cookie_secure(self, app):
+        return request.is_secure
+
+app.session_interface = SecureSessionInterface()
 
 def send_file_max_age(filename):
     name = str(filename).lower()
