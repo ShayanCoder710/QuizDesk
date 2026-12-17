@@ -623,6 +623,7 @@ body.light-theme .btn-app:hover {
 .q-block .q-textarea {
     height: auto;
     min-height: 78px;
+    max-height: 250px;
     padding: 12px 14px;
     resize: vertical;
     line-height: 1.7;
