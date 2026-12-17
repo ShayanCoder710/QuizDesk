@@ -51,12 +51,6 @@ def create_quiz():
         flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
         return redirect(url_for('auth.login'))
     if request.method == 'POST':
-        if not request.form.get('csrf_token'):
-            flash('خطای اعتبارسنجی امنیتی. لطفاً صفحه را رفرش کنید.', 'err')
-            return render_template('create_quiz.html', quiz=None, questions_data=None, prefill={
-                'title': '', 'time_limit': '', 'shuffle': False, 'show_answers': False,
-            }), 400
-
         title = request.form.get('title', '').strip()
         raw_time = request.form.get('time_limit', '').strip()
         shuffle = 'shuffle' in request.form

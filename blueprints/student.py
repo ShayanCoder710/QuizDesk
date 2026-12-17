@@ -34,8 +34,6 @@ def take_quiz(token):
                 return redirect(url_for('student.take_result', token=token))
             return redirect(url_for('student.take_exam', token=token))
     if request.method == 'POST':
-        if not request.form.get('csrf_token'):
-            abort(400)
         first_name = request.form.get('first_name', '').strip()
         last_name = request.form.get('last_name', '').strip()
         class_no = request.form.get('class_no', '').strip()
