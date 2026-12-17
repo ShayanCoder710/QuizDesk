@@ -1403,13 +1403,15 @@ body.exam-page * {
     z-index: 2;
 }
 
-.file-upload-label {
+.field label.file-upload-label {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 2px;
     height: 100%;
+    margin-bottom: 0;
+    text-align: center;
     border: 2px dashed var(--border);
     border-radius: 12px;
     background: var(--bg-soft);
@@ -1425,8 +1427,8 @@ body.exam-page * {
 }
 
 .upload-icon {
-    margin-right: 10px;
-    font-size: 26px;
+    font-size: 24px;
+    line-height: 1;
 }
 
 .upload-text {
