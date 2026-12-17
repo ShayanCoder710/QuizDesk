@@ -100,7 +100,7 @@ def take_submit(token):
         db.session.rollback()
         return redirect(url_for('student.take_quiz', token=token))
     deadline = locked.started_at + timedelta(minutes=quiz.time_limit)
-    if datetime.now() > deadline + timedelta(seconds=60):
+    if datetime.now() >= deadline:
         db.session.rollback()
         func.finalize_submission(locked, None)
         flash('زمان آزمون به پایان رسید.', 'err')
