@@ -67,18 +67,29 @@ def sanitize_rich_text(raw):
 def rich_plain_length(raw_html):
     return len(re.sub(r'<[^>]+>', '', raw_html or '').strip())
 
+PBKDF2_ITERATIONS = 600000
+
 def hash_password(password):
     salt = secrets.token_hex(16)
-    hashed = hashlib.sha256((salt + password).encode('utf-8')).hexdigest()
-    return f'{salt}${hashed}'
+    hashed = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), bytes.fromhex(salt), PBKDF2_ITERATIONS).hex()
+    return f'pbkdf2${PBKDF2_ITERATIONS}${salt}${hashed}'
 
 def verify_password(password, stored):
-    try:
-        salt, hashed = stored.split('$', 1)
-    except ValueError:
-        return False
-    candidate = hashlib.sha256((salt + password).encode('utf-8')).hexdigest()
-    return hmac.compare_digest(candidate, hashed)
+    parts = stored.split('$')
+    if len(parts) == 4 and parts[0] == 'pbkdf2':
+        try:
+            iterations = int(parts[1])
+            if not 1 <= iterations <= 10000000:
+                return False
+            candidate = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), bytes.fromhex(parts[2]), iterations).hex()
+        except (ValueError, TypeError):
+            return False
+        return hmac.compare_digest(candidate, parts[3])
+    if len(parts) == 2:
+        salt, hashed = parts
+        candidate = hashlib.sha256((salt + password).encode('utf-8')).hexdigest()
+        return hmac.compare_digest(candidate, hashed)
+    return False
 
 def owned_quiz_or_404(token):
     quiz = db.session.query(Quiz).filter(Quiz.token == token).options(
