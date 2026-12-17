@@ -66,7 +66,7 @@ def err403(e):
 @app.errorhandler(CSRFError)
 def err_csrf(e):
     flash('توکن امنیتی نامعتبر است. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.', 'err')
-    return redirect(url_for('auth.index')), 400
+    return redirect(url_for('auth.index'))
 
 @app.errorhandler(400)
 def err400(e):
