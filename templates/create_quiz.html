@@ -152,32 +152,42 @@
 
     window.updateFileName = function(input, labelId) {
         var label = document.getElementById(labelId);
+        if (!label) return;
         var index = input.id.split('-')[1];
+        var block = label.closest('.q-block');
         var flagInput = document.getElementById('remove_img_flag_' + index);
+        var hasOldImage = !!(block && block.dataset.origImage);
 
         if (input.files && input.files.length > 0) {
             setUploadText(label, '<i class="bi bi-check-circle-fill"></i> ' + escHtml(input.files[0].name));
             label.classList.add('file-selected');
             if (flagInput) flagInput.value = '0';
             setRemoveImageVisible(index, true);
+        } else if (hasOldImage && (!flagInput || flagInput.value !== '1')) {
+            setUploadText(label, '<i class="bi bi-check-circle-fill"></i> ' + escHtml(block.dataset.origImage));
+            label.classList.add('file-selected');
+            setRemoveImageVisible(index, true);
         } else {
             setUploadText(label, DEFAULT_UPLOAD_TEXT);
             label.classList.remove('file-selected');
-            setRemoveImageVisible(index, !!(flagInput && flagInput.dataset.hasOldImage === '1'));
+            setRemoveImageVisible(index, false);
         }
     };
 
     window.removeQuestionImage = function(index) {
         var fileInput = document.getElementById('file-' + index);
-        fileInput.value = '';
+        if (fileInput) fileInput.value = '';
 
         var label = document.getElementById('label-' + index);
-        setUploadText(label, DEFAULT_UPLOAD_TEXT);
-        label.classList.remove('file-selected');
+        if (label) {
+            setUploadText(label, DEFAULT_UPLOAD_TEXT);
+            label.classList.remove('file-selected');
+        }
         setRemoveImageVisible(index, false);
 
         var flagInput = document.getElementById('remove_img_flag_' + index);
         if (flagInput) flagInput.value = '1';
+        markDirty();
     };
 
     function renumber() {
@@ -248,14 +258,16 @@
         }
 
         var textareaContent = prefillData ? escHtml(prefillData.text) : '';
-        var uploadText = prefillData && prefillData.image_path ? '<i class="bi bi-check-circle-fill"></i> ' + escHtml(prefillData.image_path) : 'برای انتخاب عکس کلیک کنید';
+        var hasOldImage = !!(prefillData && prefillData.image_path);
+        var imageRemoved = !!(prefillData && prefillData.remove_image);
+        var showOldImage = hasOldImage && !imageRemoved;
+        var uploadText = showOldImage ? '<i class="bi bi-check-circle-fill"></i> ' + escHtml(prefillData.image_path) : DEFAULT_UPLOAD_TEXT;
         var scoreValue = (prefillData && prefillData.score !== undefined && prefillData.score !== null) ? prefillData.score : 1;
 
-        var hasOldImage = prefillData && prefillData.image_path;
-        var removeBtnStyle = hasOldImage ? '' : 'display: none;';
+        var removeBtnStyle = showOldImage ? '' : 'display: none;';
         var removeImageBtn = `
             <button type="button" class="btn btn-danger btn-sm" id="remove-img-btn-${i}" onclick="removeQuestionImage(${i})" style="margin-top: 8px; width: 100%; ${removeBtnStyle}"><i class="bi bi-trash-fill"></i> حذف تصویر</button>
-            <input type="hidden" id="remove_img_flag_${i}" name="q${i}_remove_image" value="0" data-has-old-image="${hasOldImage ? '1' : '0'}">
+            <input type="hidden" id="remove_img_flag_${i}" name="q${i}_remove_image" value="${imageRemoved ? '1' : '0'}">
         `;
 
         div.innerHTML =
@@ -294,11 +306,11 @@
         div.querySelector('.q-remove').addEventListener('click', function (e) {
             var block = e.target.closest('.q-block');
             if (block) {
+                markDirty();
                 block.classList.add('collapsing');
                 setTimeout(function() {
                     block.remove();
                     renumber();
-                    scheduleSave();
                 }, 400);
             }
         });
@@ -321,14 +333,19 @@
     {% endif %}
 
     document.getElementById('add-q').addEventListener('click', function() {
+        if (wrap.querySelectorAll('.q-block').length >= 200) {
+            alert('حداکثر ۲۰۰ سوال می‌توان ساخت.');
+            return;
+        }
         addQuestion();
-        scheduleSave();
+        markDirty();
     });
 
     var draftDB = null;
     var draftTimer = null;
     var submitting = false;
     var draftCleared = false;
+    var isDirty = false;
 
     function openDraftDB() {
         return new Promise(function (resolve) {
@@ -377,12 +394,14 @@
             var b = blocks[k];
             var checked = b.querySelector('input[type=radio]:checked');
             var fi = b.querySelector('input[type="file"]');
+            var flagInput = b.querySelector('input[type="hidden"][name$="_remove_image"]');
             var item = {
                 id: b.querySelector('.question-id').value,
                 text: b.querySelector('.q-textarea').value,
                 correct: checked ? parseInt(checked.value, 10) : 0,
                 score: b.querySelector('.score-input').value,
                 image_path: b.dataset.origImage || '',
+                remove_image: !!(flagInput && flagInput.value === '1'),
                 file: fi && fi.files && fi.files.length > 0 ? fi.files[0] : null,
                 fileName: fi && fi.files && fi.files.length > 0 ? fi.files[0].name : ''
             };
@@ -406,7 +425,9 @@
         if (!d) return false;
         if (d.title && d.title.trim()) return true;
         return (d.questions || []).some(function (q) {
-            if (q.file || q.image_path) return true;
+            if (q.file) return true;
+            if (q.image_path && !q.remove_image) return true;
+            if (q.correct) return true;
             return ['text', 'option1', 'option2', 'option3', 'option4'].some(function (key) {
                 return q[key] && q[key].trim();
             });
@@ -414,7 +435,7 @@
     }
 
     function persistDraft() {
-        if (draftCleared) return;
+        if (draftCleared || !isDirty) return;
         var d = captureDraft();
         if (!draftHasContent(d)) {
             idbDelete(draftDB, DRAFT_KEY).then(function () {
@@ -428,8 +449,17 @@
     }
 
     function scheduleSave() {
+        if (draftCleared) return;
         if (draftTimer) clearTimeout(draftTimer);
-        draftTimer = setTimeout(persistDraft, 900);
+        draftTimer = setTimeout(function () {
+            draftTimer = null;
+            persistDraft();
+        }, 900);
+    }
+
+    function markDirty() {
+        isDirty = true;
+        scheduleSave();
     }
 
     function applyDraft(d) {
@@ -438,13 +468,14 @@
         formShuffle.checked = !!d.shuffle;
         formShowAnswers.checked = !!d.show_answers;
         wrap.innerHTML = '';
-        var prefills = d.questions.map(function (q) {
+        var prefills = (d.questions || []).map(function (q) {
             var item = {
                 id: q.id || '',
                 text: q.text || '',
                 correct: q.correct ? parseInt(q.correct, 10) : 0,
                 score: (q.score !== undefined && q.score !== null && q.score !== '') ? q.score : 1,
-                image_path: q.image_path || ''
+                image_path: q.image_path || '',
+                remove_image: !!q.remove_image
             };
             for (var j = 1; j <= 4; j++) item['option' + j] = q['option' + j] || '';
             return item;
@@ -477,21 +508,27 @@
         idbGet(draftDB, DRAFT_KEY).then(function (d) {
             if (d && draftHasContent(d)) {
                 applyDraft(d);
-                idbDelete(draftDB, DRAFT_KEY);
                 document.getElementById('draft-banner').hidden = true;
+                isDirty = true;
+                idbDelete(draftDB, DRAFT_KEY).then(scheduleSave);
             }
         });
     });
 
     document.getElementById('draft-discard').addEventListener('click', function () {
+        if (draftTimer) {
+            clearTimeout(draftTimer);
+            draftTimer = null;
+        }
+        isDirty = false;
         idbDelete(draftDB, DRAFT_KEY).then(function () {
             document.getElementById('draft-banner').hidden = true;
         });
     });
 
     var quizForm = document.getElementById('quiz-form');
-    quizForm.addEventListener('input', scheduleSave);
-    quizForm.addEventListener('change', scheduleSave);
+    quizForm.addEventListener('input', markDirty);
+    quizForm.addEventListener('change', markDirty);
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'hidden') persistDraft();
     });
@@ -531,6 +568,10 @@
 
         if (blocks.length === 0) {
             alert('باید حداقل یک سوال به آزمون اضافه کنید.');
+            return;
+        }
+        if (blocks.length > 200) {
+            alert('حداکثر ۲۰۰ سوال می‌توان ساخت.');
             return;
         }
 

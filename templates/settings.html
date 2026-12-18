@@ -72,6 +72,7 @@
         </form>
     </div>
 
+    {% if teacher.username != admin_username %}
     <div class="settings-card danger-zone">
         <div class="settings-header">
             <span class="settings-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>
@@ -103,8 +104,10 @@
             </button>
         </form>
     </div>
+    {% endif %}
 </div>
 
+{% if teacher.username != admin_username %}
 <script>
 document.getElementById('delete-btn').addEventListener('click', function () {
     var password = document.querySelector('input[name="password"]').value;
@@ -124,4 +127,5 @@ document.getElementById('delete-btn').addEventListener('click', function () {
     }
 });
 </script>
+{% endif %}
 {% endblock %}

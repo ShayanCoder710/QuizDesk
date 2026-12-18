@@ -45,7 +45,7 @@
 
     {% for q in questions %}
         {% set ans = answers.get(q.id) %}
-        {% set sel = ans.selected if ans else 0 %}
+        {% set sel = ans.selected if ans and ans.selected in [1, 2, 3, 4] else 0 %}
         
         <div class="card q-card">
             <div class="q-title-header">

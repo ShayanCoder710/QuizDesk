@@ -193,46 +193,6 @@ body.light-theme .btn-edit {
     color: #16a34a;
 }
 
-.btn-app {
-    background: rgba(74, 222, 128, 0.12);
-    border: 1px solid rgba(74, 222, 128, 0.45);
-    color: #4ade80;
-}
-
-.btn-app:hover {
-    background: rgba(74, 222, 128, 0.22);
-    border-color: rgba(74, 222, 128, 0.6);
-    box-shadow: 0 6px 18px rgba(74, 222, 128, .18);
-}
-
-.btn-app .qt {
-    color: inherit;
-}
-
-body.light-theme .btn-app {
-    background: rgba(22, 163, 74, 0.1);
-    border-color: rgba(22, 163, 74, 0.3);
-    color: #16a34a;
-}
-
-body.light-theme .btn-app:hover {
-    background: rgba(22, 163, 74, 0.18);
-    border-color: rgba(22, 163, 74, 0.5);
-}
-
-.landing-app-row {
-    display: flex;
-    justify-content: center;
-    margin-top: 18px;
-    max-width: 560px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-.landing-app-row .btn {
-    width: 100%;
-}
-
 .btn-lg {
     height: 52px;
     font-size: 16px;
@@ -2549,10 +2509,6 @@ body.light-theme .eggy.bottom-right > div {
         font-size: 15px;
     }
 
-    .landing-app-row .btn {
-        width: 100%;
-    }
-
     .res-search-row {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -2722,14 +2678,6 @@ body.light-theme .eggy.bottom-right > div {
         height: 48px;
         padding: 0 14px;
         font-size: 15px;
-    }
-
-    .landing-app-row {
-        margin-top: 16px;
-    }
-
-    .landing-app-row .btn {
-        width: 100%;
     }
 
     .landing-final-cta {

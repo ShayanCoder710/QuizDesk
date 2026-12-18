@@ -35,9 +35,10 @@
 
             <div class="q-options">
                 {% set opts = [q.option1, q.option2, q.option3, q.option4] %}
+                {% set sel = answer.selected if answer and answer.selected in [1, 2, 3, 4] else 0 %}
                 {% for i in range(4) %}
                     {% set is_correct = (i + 1 == q.correct) %}
-                    {% set is_selected = answer and answer.selected == (i + 1) %}
+                    {% set is_selected = (sel == i + 1) %}
                     
                     <div class="q-option {% if is_correct %}is-correct{% endif %} {% if is_selected and not is_correct %}is-wrong{% endif %}">
                         <span class="opt-label">{{ (i + 1)|fa }}</span>
@@ -54,7 +55,7 @@
                 <div class="q-result">
                     {% if answer and answer.is_correct %}
                         <span class="result-badge correct"><i class="bi bi-check-circle-fill"></i> صحیح — {{ q.score|fa }} نمره</span>
-                    {% elif answer and answer.selected %}
+                    {% elif sel %}
                         <span class="result-badge wrong"><i class="bi bi-x-circle-fill"></i> غلط — ۰ از {{ q.score|fa }} نمره</span>
                     {% else %}
                         <span class="result-badge blank">— بی‌پاسخ — ۰ از {{ q.score|fa }} نمره</span>

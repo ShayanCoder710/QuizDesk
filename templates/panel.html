@@ -43,7 +43,7 @@
         <div class="quiz-grid">
             {% for q in quizzes %}
                 {% set done = q.submissions|selectattr('submitted_at')|list %}
-                {% set is_locked_quiz = done|length > 0 %}
+                {% set is_locked_quiz = q.submissions|length > 0 %}
                 <div class="quiz-card {% if q.is_locked %}quiz-locked{% endif %}">
                     <div class="quiz-title">
                         <i class="bi bi-pencil-square"></i> {{ q.title }}

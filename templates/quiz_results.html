@@ -222,6 +222,8 @@
         fetch(btn.getAttribute('href'), { cache: 'no-store' })
             .then(function(r) {
                 if (!r.ok) { throw new Error(r.status); }
+                var ct = (r.headers.get('Content-Type') || '').toLowerCase();
+                if (ct.split(';')[0].trim() !== 'application/pdf') { throw new Error('content-type'); }
                 var cd = r.headers.get('Content-Disposition') || '';
                 var m = cd.match(/filename=([^;]+)/);
                 var name = m ? decodeURIComponent(m[1]) : 'QuizDesk-results.pdf';
