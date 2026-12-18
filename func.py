@@ -115,6 +115,12 @@ def order_of(sub):
     except (TypeError, ValueError):
         return []
 
+def ordered_questions(quiz, sub):
+    question_map = {q.id: q for q in quiz.questions}
+    questions = [question_map[qid] for qid in order_of(sub) if qid in question_map]
+    original_index = {q.id: i + 1 for i, q in enumerate(quiz.questions)}
+    return questions, original_index
+
 def finalize_submission(sub, form_data):
     quiz = db.session.get(Quiz, sub.quiz_id)
     qids = order_of(sub)
@@ -154,38 +160,33 @@ def finalize_submission(sub, form_data):
     sub.submitted_at = datetime.now()
     db.session.commit()
 
+ASCII_DIGITS = '0123456789'
 FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
-FA_TO_ASCII = {ch: str(i) for i, ch in enumerate('0123456789')}
-FA_TO_ASCII.update({ch: str(i) for i, ch in enumerate(FA_DIGITS)})
-FA_TO_ASCII.update({'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'})
+ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+FA_TO_ASCII = str.maketrans(ASCII_DIGITS + FA_DIGITS + ARABIC_DIGITS, ASCII_DIGITS * 3)
+ASCII_TO_FA = str.maketrans(ASCII_DIGITS + ARABIC_DIGITS + '.', FA_DIGITS * 2 + '٫')
 
 def fa_filter(value):
-    out = []
-    for ch in str(value):
-        if ch in FA_TO_ASCII:
-            out.append(FA_DIGITS[int(FA_TO_ASCII[ch])])
-        elif ch == '.':
-            out.append('٫')
-        else:
-            out.append(ch)
-    return ''.join(out)
+    return str(value).translate(ASCII_TO_FA)
 
 PERSIAN_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+
+def _local_naive(value):
+    if hasattr(value, 'tzinfo') and value.tzinfo is not None:
+        return value.astimezone().replace(tzinfo=None)
+    return value
+
 def jdate_filter(value):
     if not value:
         return '—'
-    if hasattr(value, 'tzinfo') and value.tzinfo is not None:
-        value = value.astimezone().replace(tzinfo=None)
-    jdt = jdatetime.datetime.fromgregorian(datetime=value)
+    jdt = jdatetime.datetime.fromgregorian(datetime=_local_naive(value))
     month_name = PERSIAN_MONTHS[jdt.month - 1]
     return f"{fa_filter(jdt.day)} {month_name} {fa_filter(jdt.year)} — {fa_filter(jdt.strftime('%H:%M'))}"
 
 def jtime_filter(value):
     if not value:
         return '—'
-    if hasattr(value, 'tzinfo') and value.tzinfo is not None:
-        value = value.astimezone().replace(tzinfo=None)
-    jdt = jdatetime.datetime.fromgregorian(datetime=value)
+    jdt = jdatetime.datetime.fromgregorian(datetime=_local_naive(value))
     return fa_filter(jdt.strftime('%H:%M:%S'))
 
 def font_file_url(filename):
@@ -195,7 +196,7 @@ def font_file_url(filename):
 def fa_to_ascii(text):
     if not text:
         return ''
-    return ''.join(FA_TO_ASCII.get(ch, ch) for ch in str(text))
+    return str(text).translate(FA_TO_ASCII)
 
 def to_int(text, default=None):
     t = fa_to_ascii(str(text)).strip()

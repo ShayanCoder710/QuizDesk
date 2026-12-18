@@ -4,20 +4,137 @@ import shutil
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, Response
 from flask import current_app
-from sqlalchemy import or_
+from sqlalchemy import or_, func as sa_func, case
 from sqlalchemy.orm import joinedload
 from extensions import db
 from models import Teacher, Quiz, Submission, Question, WarningLog
 import func
-from .common import UPLOAD_FOLDER, ALLOWED_EXTENSIONS, MAX_IMAGE_SIZE, allowed_file, image_size, save_question_image, lock_submission
+from .common import UPLOAD_FOLDER, MAX_IMAGE_SIZE, allowed_file, image_size, save_question_image, lock_submission, login_required, remove_quiz_images, remove_question_image
 
 bp = Blueprint('teacher', __name__)
 
+def _quiz_settings(form, fallback_time):
+    title = form.get('title', '').strip()
+    raw_time = form.get('time_limit', '').strip()
+    errors = []
+
+    if not title or len(title) > 150:
+        errors.append('نام آزمون الزامی است و باید حداکثر ۱۵۰ حرف باشد.')
+    try:
+        minutes = int(raw_time)
+        if not 1 <= minutes <= 480:
+            raise ValueError
+    except (TypeError, ValueError):
+        minutes = fallback_time
+        errors.append('زمان آزمون باید بین ۱ تا ۴۸۰ دقیقه باشد.')
+    try:
+        count = int(form.get('question_count', '0'))
+    except (TypeError, ValueError):
+        count = 0
+    if not 1 <= count <= 200:
+        errors.append('حداقل ۱ و حداکثر ۲۰۰ سوال می‌توان ساخت.')
+
+    return {
+        'title': title,
+        'raw_time': raw_time,
+        'minutes': minutes,
+        'count': count,
+        'shuffle': 'shuffle' in form,
+        'show_answers': 'show_answers' in form,
+        'errors': errors,
+    }
+
+def _parse_question(index, old=None):
+    prefix = f'q{index}'
+    text = func.sanitize_rich_text(request.form.get(f'{prefix}_text', ''))
+    opts = [request.form.get(f'{prefix}_opt{j}', '').strip() for j in range(1, 5)]
+    correct_raw = request.form.get(f'{prefix}_correct', '')
+    score_raw = request.form.get(f'{prefix}_score', '1').strip()
+    image_file = request.files.get(f'{prefix}_image')
+    errors = []
+
+    text_length = func.rich_plain_length(text)
+    if not text_length or text_length > 600:
+        errors.append(f'سوال {index + 1}: متن سوال را کامل بنویسید.')
+    if any(not option or len(option) > 300 for option in opts):
+        errors.append(f'سوال {index + 1}: هر چهار گزینه را کامل بنویسید.')
+    if correct_raw not in ('1', '2', '3', '4'):
+        errors.append(f'سوال {index + 1}: گزینه صحیح را مشخص کنید.')
+    try:
+        score = float(score_raw)
+        if not 0 <= score <= 100:
+            errors.append(f'سوال {index + 1}: نمره باید بین ۰ تا ۱۰۰ باشد.')
+    except (TypeError, ValueError):
+        score = None
+        errors.append(f'سوال {index + 1}: نمره معتبر نیست.')
+    if image_file and image_file.filename:
+        if not allowed_file(image_file.filename):
+            errors.append(f'سوال {index + 1}: فرمت تصویر مجاز نیست (PNG, JPG, WEBP, GIF).')
+        elif image_size(image_file) > MAX_IMAGE_SIZE:
+            errors.append(f'سوال {index + 1}: حجم تصویر نباید بیشتر از ۵ مگابایت باشد.')
+
+    return {
+        'index': index,
+        'old': old,
+        'old_id': request.form.get(f'{prefix}_id', '').strip(),
+        'text': text,
+        'opts': opts,
+        'correct': int(correct_raw) if correct_raw in ('1', '2', '3', '4') else (old.correct if old else None),
+        'score': score,
+        'score_display': score if score is not None else score_raw,
+        'image_file': image_file,
+        'ok': not errors,
+    }, errors
+
+def _question_display(question):
+    old = question['old']
+    return {
+        'id': question['old_id'],
+        'text': question['text'],
+        'image_path': old.image_path if old else None,
+        'option1': question['opts'][0],
+        'option2': question['opts'][1],
+        'option3': question['opts'][2],
+        'option4': question['opts'][3],
+        'correct': question['correct'],
+        'score': question['score_display'],
+    }
+
+def _question_data(question):
+    return {
+        'id': question.id,
+        'text': question.text,
+        'image_path': question.image_path,
+        'option1': question.option1,
+        'option2': question.option2,
+        'option3': question.option3,
+        'option4': question.option4,
+        'correct': question.correct,
+        'score': question.score,
+    }
+
+def _prefill(title='', time_limit='', shuffle=False, show_answers=False):
+    return {
+        'title': title,
+        'time_limit': time_limit,
+        'shuffle': shuffle,
+        'show_answers': show_answers,
+    }
+
+def _finalize_expired_submissions(quiz):
+    now = datetime.now()
+    for submission in quiz.submissions:
+        if submission.submitted_at:
+            continue
+        if submission.started_at + timedelta(minutes=quiz.time_limit) >= now:
+            continue
+        locked = lock_submission(submission.id)
+        if locked is not None and not locked.submitted_at:
+            func.finalize_submission(locked, None)
+
 @bp.route('/panel')
+@login_required
 def panel():
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
     teacher = db.session.get(Teacher, session['teacher_id'])
     if not teacher:
         session.clear()
@@ -27,151 +144,87 @@ def panel():
         joinedload(Quiz.questions), joinedload(Quiz.submissions)
     ).all()
 
-    from sqlalchemy import func, case
-
     submission_counts = db.session.query(
         Quiz.id,
-        func.count(Submission.id).label('total_count'),
-        func.count(case((Submission.submitted_at.isnot(None), Submission.id))).label('submitted_count')
-    ).outerjoin(Submission, Quiz.id == Submission.quiz_id)\
-     .filter(Quiz.teacher_id == teacher.id)\
-     .group_by(Quiz.id)\
-     .all()
+        sa_func.count(Submission.id).label('total_count'),
+        sa_func.count(case((Submission.submitted_at.isnot(None), Submission.id))).label('submitted_count'),
+    ).outerjoin(
+        Submission, Quiz.id == Submission.quiz_id
+    ).filter(
+        Quiz.teacher_id == teacher.id
+    ).group_by(Quiz.id).all()
 
-    count_dict = {quiz_id: (total_count, submitted_count) for quiz_id, total_count, submitted_count in submission_counts}
-
-    total_students = sum(counts[1] for counts in count_dict.values())
-    total_questions = sum(len(q.questions) for q in quizzes)
+    total_students = sum(submitted_count for _, _, submitted_count in submission_counts)
+    total_questions = sum(len(quiz.questions) for quiz in quizzes)
 
     return render_template('panel.html', teacher=teacher, quizzes=quizzes, total_students=total_students, total_questions=total_questions)
 
 @bp.route('/quiz/new', methods=['GET', 'POST'])
+@login_required
 def create_quiz():
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
     if request.method == 'POST':
-        title = request.form.get('title', '').strip()
-        raw_time = request.form.get('time_limit', '').strip()
-        shuffle = 'shuffle' in request.form
-        show_answers = 'show_answers' in request.form
-        errors = []
-
-        if not title or len(title) > 150:
-            errors.append('نام آزمون الزامی است و باید حداکثر ۱۵۰ حرف باشد.')
-        try:
-            minutes = int(raw_time)
-            if not (1 <= minutes <= 480):
-                errors.append('زمان آزمون باید بین ۱ تا ۴۸۰ دقیقه باشد.')
-        except ValueError:
-            minutes = 0
-            errors.append('زمان آزمون معتبر نیست.')
-        try:
-            count = int(request.form.get('question_count', '0'))
-        except ValueError:
-            count = 0
-        if not (1 <= count <= 200):
-            errors.append('حداقل ۱ و حداکثر ۲۰۰ سوال می‌توان ساخت.')
-
+        settings = _quiz_settings(request.form, 0)
+        errors = list(settings['errors'])
         questions = []
         redisplay = []
-        for i in range(count):
-            text = func.sanitize_rich_text(request.form.get(f'q{i}_text', ''))
-            opts = [request.form.get(f'q{i}_opt{j}', '').strip() for j in range(1, 5)]
-            correct_raw = request.form.get(f'q{i}_correct', '')
-            score_raw = request.form.get(f'q{i}_score', '1').strip()
-            image_file = request.files.get(f'q{i}_image')
-            ok = True
 
-            if not func.rich_plain_length(text) or func.rich_plain_length(text) > 600:
-                errors.append(f'سوال {i + 1}: متن سوال را کامل بنویسید.')
-                ok = False
-            if any((not o) or len(o) > 300 for o in opts):
-                errors.append(f'سوال {i + 1}: هر چهار گزینه را کامل بنویسید.')
-                ok = False
-            if correct_raw not in ('1', '2', '3', '4'):
-                errors.append(f'سوال {i + 1}: گزینه صحیح را مشخص کنید.')
-                ok = False
-            try:
-                score = float(score_raw)
-                if not (0 <= score <= 100):
-                    errors.append(f'سوال {i + 1}: نمره باید بین ۰ تا ۱۰۰ باشد.')
-                    ok = False
-            except ValueError:
-                score = None
-                errors.append(f'سوال {i + 1}: نمره معتبر نیست.')
-                ok = False
-            if image_file and image_file.filename:
-                if not allowed_file(image_file.filename):
-                    errors.append(f'سوال {i + 1}: فرمت تصویر مجاز نیست (PNG, JPG, WEBP, GIF).')
-                    ok = False
-                elif image_size(image_file) > MAX_IMAGE_SIZE:
-                    errors.append(f'سوال {i + 1}: حجم تصویر نباید بیشتر از ۵ مگابایت باشد.')
-                    ok = False
-
-            redisplay.append({
-                'id': '', 'text': text, 'image_path': None,
-                'option1': opts[0], 'option2': opts[1],
-                'option3': opts[2], 'option4': opts[3],
-                'correct': int(correct_raw) if correct_raw in ('1', '2', '3', '4') else None,
-                'score': score if score is not None else score_raw,
-            })
-            if ok:
-                questions.append((text, opts, int(correct_raw), score))
+        for index in range(settings['count']):
+            question, question_errors = _parse_question(index)
+            errors.extend(question_errors)
+            redisplay.append(_question_display(question))
+            if question['ok']:
+                questions.append(question)
 
         if errors:
-            for e in errors:
-                flash(e, 'err')
+            for error in errors:
+                flash(error, 'err')
             return render_template(
                 'create_quiz.html',
                 quiz=None,
                 questions_data=redisplay,
-                prefill={
-                    'title': title,
-                    'time_limit': raw_time,
-                    'shuffle': shuffle,
-                    'show_answers': show_answers,
-                }
+                prefill=_prefill(settings['title'], settings['raw_time'], settings['shuffle'], settings['show_answers']),
             )
-        else:
-            quiz = Quiz(teacher_id=session['teacher_id'], token=secrets.token_urlsafe(10), title=title, time_limit=minutes, shuffle_questions=shuffle, show_answers=show_answers)
-            db.session.add(quiz)
-            db.session.flush()
 
-            for i, (text, opts, correct, score) in enumerate(questions):
-                image_file = request.files.get(f'q{i}_image')
-                image_path = save_question_image(image_file, quiz.token, i)
+        quiz = Quiz(
+            teacher_id=session['teacher_id'],
+            token=secrets.token_urlsafe(10),
+            title=settings['title'],
+            time_limit=settings['minutes'],
+            shuffle_questions=settings['shuffle'],
+            show_answers=settings['show_answers'],
+        )
+        db.session.add(quiz)
+        db.session.flush()
 
-                db.session.add(Question(
-                    quiz_id=quiz.id, text=text, image_path=image_path,
-                    option1=opts[0], option2=opts[1], option3=opts[2], option4=opts[3],
-                    correct=correct, score=score
-                ))
+        for question in questions:
+            index = question['index']
+            image_path = save_question_image(question['image_file'], quiz.token, index)
+            db.session.add(Question(
+                quiz_id=quiz.id,
+                text=question['text'],
+                image_path=image_path,
+                option1=question['opts'][0],
+                option2=question['opts'][1],
+                option3=question['opts'][2],
+                option4=question['opts'][3],
+                correct=question['correct'],
+                score=question['score'],
+            ))
 
-            db.session.commit()
-            flash('آزمون با موفقیت ساخته شد. لینک آزمون آماده است.', 'ok')
-            return redirect(url_for('teacher.quiz_detail', token=quiz.token))
+        db.session.commit()
+        flash('آزمون با موفقیت ساخته شد. لینک آزمون آماده است.', 'ok')
+        return redirect(url_for('teacher.quiz_detail', token=quiz.token))
 
-    return render_template('create_quiz.html', quiz=None, questions_data=None, prefill={
-        'title': '', 'time_limit': '', 'shuffle': False, 'show_answers': False,
-    })
+    return render_template('create_quiz.html', quiz=None, questions_data=None, prefill=_prefill())
 
 @bp.route('/teacher/quiz/<token>/edit', methods=['GET', 'POST'])
+@login_required
 def edit_quiz(token):
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
-
     quiz = func.owned_quiz_or_404(token)
+    _finalize_expired_submissions(quiz)
 
-    now = datetime.now()
-    for s in [x for x in quiz.submissions if not x.submitted_at and (x.started_at + timedelta(minutes=quiz.time_limit)) < now]:
-        locked = lock_submission(s.id)
-        if locked is not None and not locked.submitted_at:
-            func.finalize_submission(locked, None)
-
-    finished = [s for s in quiz.submissions if s.submitted_at]
-    active = [s for s in quiz.submissions if not s.submitted_at]
+    finished = any(s.submitted_at for s in quiz.submissions)
+    active = any(not s.submitted_at for s in quiz.submissions)
     if finished:
         flash('این آزمون قبلاً توسط دانش‌آموزان ثبت نهایی شده است. برای حفظ یکپارچگی نمرات و پاسخ‌ها، ویرایش سوالات امکان‌پذیر نیست. لطفاً یک آزمون جدید بسازید.', 'err')
         return redirect(url_for('teacher.quiz_detail', token=quiz.token))
@@ -180,143 +233,80 @@ def edit_quiz(token):
         return redirect(url_for('teacher.quiz_detail', token=quiz.token))
 
     if request.method == 'POST':
-        errors = []
-        title = request.form.get('title', '').strip()
-        if not title or len(title) > 150:
-            errors.append('نام آزمون الزامی است و باید حداکثر ۱۵۰ حرف باشد.')
-        try:
-            minutes = int(request.form.get('time_limit', '').strip())
-            if not 1 <= minutes <= 480:
-                raise ValueError
-        except (TypeError, ValueError):
-            minutes = quiz.time_limit
-            errors.append('زمان آزمون باید بین ۱ تا ۴۸۰ دقیقه باشد.')
-        try:
-            question_count = int(request.form.get('question_count', '0'))
-        except ValueError:
-            question_count = 0
-        if not 1 <= question_count <= 200:
-            errors.append('حداقل ۱ و حداکثر ۲۰۰ سوال می‌توان ساخت.')
+        settings = _quiz_settings(request.form, quiz.time_limit)
+        errors = list(settings['errors'])
         old_questions = {q.id: q for q in Question.query.filter_by(quiz_id=quiz.id).all()}
         parsed = []
         redisplay = []
-        for i in range(question_count):
-            text = func.sanitize_rich_text(request.form.get(f'q{i}_text', ''))
-            opts = [request.form.get(f'q{i}_opt{j}', '').strip() for j in range(1, 5)]
-            correct_raw = request.form.get(f'q{i}_correct', '')
-            score_raw = request.form.get(f'q{i}_score', '1').strip()
-            old_id = request.form.get(f'q{i}_id', '').strip()
-            image_file = request.files.get(f'q{i}_image')
+
+        for index in range(settings['count']):
+            old_id = request.form.get(f'q{index}_id', '').strip()
             old = old_questions.get(int(old_id)) if old_id.isdigit() else None
-            ok = True
+            question, question_errors = _parse_question(index, old)
+            errors.extend(question_errors)
+            redisplay.append(_question_display(question))
+            if question['ok']:
+                parsed.append(question)
 
-            if not func.rich_plain_length(text) or func.rich_plain_length(text) > 600:
-                errors.append(f'سوال {i + 1}: متن سوال را کامل بنویسید.')
-                ok = False
-            if any(not o or len(o) > 300 for o in opts):
-                errors.append(f'سوال {i + 1}: هر چهار گزینه را کامل بنویسید.')
-                ok = False
-            if correct_raw not in ('1', '2', '3', '4'):
-                errors.append(f'سوال {i + 1}: گزینه صحیح را مشخص کنید.')
-                ok = False
-            try:
-                score = float(score_raw)
-                if not 0 <= score <= 100:
-                    errors.append(f'سوال {i + 1}: نمره معتبر نیست.')
-                    ok = False
-            except (TypeError, ValueError):
-                score = None
-                errors.append(f'سوال {i + 1}: نمره معتبر نیست.')
-                ok = False
-            if image_file and image_file.filename:
-                if not allowed_file(image_file.filename):
-                    errors.append(f'سوال {i + 1}: فرمت تصویر مجاز نیست (PNG, JPG, WEBP, GIF).')
-                    ok = False
-                elif image_size(image_file) > MAX_IMAGE_SIZE:
-                    errors.append(f'سوال {i + 1}: حجم تصویر نباید بیشتر از ۵ مگابایت باشد.')
-                    ok = False
-
-            redisplay.append({
-                'id': old_id,
-                'text': text,
-                'image_path': old.image_path if old else None,
-                'option1': opts[0], 'option2': opts[1],
-                'option3': opts[2], 'option4': opts[3],
-                'correct': int(correct_raw) if correct_raw in ('1', '2', '3', '4') else (old.correct if old else None),
-                'score': score if score is not None else score_raw,
-            })
-            if ok:
-                parsed.append((i, text, opts, int(correct_raw), score, old_id))
         if errors:
-            for e in errors:
-                flash(e, 'err')
+            for error in errors:
+                flash(error, 'err')
             return render_template(
                 'create_quiz.html',
                 quiz=quiz,
                 questions_data=redisplay,
-                prefill={
-                    'title': title,
-                    'time_limit': request.form.get('time_limit', ''),
-                    'shuffle': 'shuffle' in request.form,
-                    'show_answers': 'show_answers' in request.form,
-                }
+                prefill=_prefill(settings['title'], settings['raw_time'], settings['shuffle'], settings['show_answers']),
             )
-        quiz.title, quiz.time_limit = title, minutes
-        quiz.shuffle_questions = 'shuffle' in request.form
-        quiz.show_answers = 'show_answers' in request.form
+
+        quiz.title = settings['title']
+        quiz.time_limit = settings['minutes']
+        quiz.shuffle_questions = settings['shuffle']
+        quiz.show_answers = settings['show_answers']
         retained_paths = set()
         Question.query.filter_by(quiz_id=quiz.id).delete()
         db.session.flush()
-        for i, text, opts, correct, score, old_id in parsed:
-            old = old_questions.get(int(old_id)) if old_id.isdigit() else None
+
+        for question in parsed:
+            index = question['index']
+            old = question['old']
             image_path = old.image_path if old else None
-            if request.form.get(f'q{i}_remove_image') == '1':
+            if request.form.get(f'q{index}_remove_image') == '1':
                 image_path = None
-            image_file = request.files.get(f'q{i}_image')
-            if image_file and image_file.filename:
-                image_path = save_question_image(image_file, quiz.token, i)
+            if question['image_file'] and question['image_file'].filename:
+                image_path = save_question_image(question['image_file'], quiz.token, index)
             if image_path:
                 retained_paths.add(image_path)
-            db.session.add(Question(quiz_id=quiz.id, text=text, image_path=image_path,
-                                    option1=opts[0], option2=opts[1], option3=opts[2], option4=opts[3],
-                                    correct=correct, score=score))
+            db.session.add(Question(
+                quiz_id=quiz.id,
+                text=question['text'],
+                image_path=image_path,
+                option1=question['opts'][0],
+                option2=question['opts'][1],
+                option3=question['opts'][2],
+                option4=question['opts'][3],
+                correct=question['correct'],
+                score=question['score'],
+            ))
+
         for old in old_questions.values():
             if old.image_path and old.image_path not in retained_paths:
-                path = os.path.join(UPLOAD_FOLDER, old.image_path)
-                if os.path.exists(path):
-                    os.remove(path)
+                remove_question_image(old.image_path)
+
         db.session.commit()
         flash('آزمون با موفقیت ویرایش شد.', 'ok')
         return redirect(url_for('teacher.quiz_detail', token=quiz.token))
 
-    questions_data = [
-        {
-            'id': q.id,
-            'text': q.text,
-            'image_path': q.image_path,
-            'option1': q.option1,
-            'option2': q.option2,
-            'option3': q.option3,
-            'option4': q.option4,
-            'correct': q.correct,
-            'score': q.score
-        }
-        for q in quiz.questions
-    ]
-
-    return render_template('create_quiz.html', quiz=quiz, questions_data=questions_data, prefill={
-        'title': quiz.title,
-        'time_limit': quiz.time_limit,
-        'shuffle': quiz.shuffle_questions,
-        'show_answers': quiz.show_answers,
-    })
+    questions_data = [_question_data(q) for q in quiz.questions]
+    return render_template(
+        'create_quiz.html',
+        quiz=quiz,
+        questions_data=questions_data,
+        prefill=_prefill(quiz.title, quiz.time_limit, quiz.shuffle_questions, quiz.show_answers),
+    )
 
 @bp.route('/teacher/quiz/<token>/duplicate', methods=['POST'])
+@login_required
 def duplicate_quiz(token):
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
-
     original_quiz = func.owned_quiz_or_404(token)
 
     new_token = secrets.token_urlsafe(10)
@@ -366,10 +356,8 @@ def duplicate_quiz(token):
     return redirect(url_for('teacher.edit_quiz', token=new_token))
 
 @bp.route('/teacher/quiz/<token>')
+@login_required
 def quiz_detail(token):
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
     quiz = func.owned_quiz_or_404(token)
     done = [s for s in quiz.submissions if s.submitted_at]
     active = [s for s in quiz.submissions if not s.submitted_at]
@@ -378,26 +366,18 @@ def quiz_detail(token):
                            has_active=bool(active), has_finished=bool(done))
 
 @bp.route('/teacher/quiz/<token>/delete', methods=['POST'])
+@login_required
 def delete_quiz(token):
     quiz = func.owned_quiz_or_404(token)
-    for q in quiz.questions:
-        if q.image_path:
-            filepath = os.path.join(UPLOAD_FOLDER, q.image_path)
-            if os.path.exists(filepath):
-                try:
-                    os.remove(filepath)
-                except OSError:
-                    pass
+    remove_quiz_images(quiz)
     db.session.delete(quiz)
     db.session.commit()
     flash('آزمون حذف شد.', 'ok')
     return redirect(url_for('teacher.panel'))
 
 @bp.route('/teacher/quiz/<token>/results')
+@login_required
 def quiz_results(token):
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
     quiz = func.owned_quiz_or_404(token)
     q = Submission.query.filter_by(quiz_id=quiz.id).filter(Submission.submitted_at.isnot(None))
 
@@ -438,10 +418,8 @@ def quiz_results(token):
                           search_d_from=d_from, search_d_to=d_to, filtered=active)
 
 @bp.route('/teacher/quiz/<token>/results/pdf')
+@login_required
 def quiz_results_pdf(token):
-    if not session.get('teacher_id'):
-        return redirect(url_for('auth.login'))
-
     quiz = func.owned_quiz_or_404(token)
     subs = Submission.query.filter_by(quiz_id=quiz.id).filter(Submission.submitted_at.isnot(None)).order_by(Submission.submitted_at.desc()).all()
 
@@ -478,11 +456,8 @@ def quiz_results_pdf(token):
     )
 
 @bp.route('/teacher/quiz/<token>/toggle-lock', methods=['POST'])
+@login_required
 def toggle_quiz_lock(token):
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
-
     quiz = func.owned_quiz_or_404(token)
     quiz.is_locked = not quiz.is_locked
     db.session.commit()
@@ -495,24 +470,19 @@ def toggle_quiz_lock(token):
     return redirect(url_for('teacher.panel'))
 
 @bp.route('/teacher/submission/<int:sid>')
+@login_required
 def submission_detail(sid):
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
     sub = db.session.query(Submission).options(joinedload(Submission.answers)).get(sid)
     if not sub or not sub.submitted_at:
         abort(404)
     quiz = db.session.get(Quiz, sub.quiz_id)
     if not quiz or quiz.teacher_id != session.get('teacher_id'):
         abort(403)
-    qids = func.order_of(sub)
-    qmap = {q.id: q for q in quiz.questions}
-    questions = [qmap[qid] for qid in qids if qid in qmap]
+    questions, orig_index = func.ordered_questions(quiz, sub)
     answers = {a.question_id: a for a in sub.answers}
     warns = WarningLog.query.filter_by(submission_id=sub.id).order_by(WarningLog.created_at.asc()).all()
-    wrong = len([a for a in sub.answers if a.selected and not a.is_correct])
-    blank = len([a for a in sub.answers if not a.selected])
-    orig_index = {q.id: i + 1 for i, q in enumerate(quiz.questions)}
+    wrong = sum(1 for a in sub.answers if a.selected and not a.is_correct)
+    blank = sum(1 for a in sub.answers if not a.selected)
     return render_template('submission_detail.html', sub=sub, quiz=quiz, questions=questions, answers=answers, warns=warns, wrong=wrong, blank=blank, orig_index=orig_index)
 
 @bp.route('/uploads/<filename>')
@@ -520,11 +490,8 @@ def uploaded_file(filename):
     return send_from_directory(UPLOAD_FOLDER, filename)
 
 @bp.route('/teacher/settings', methods=['GET', 'POST'])
+@login_required
 def teacher_settings():
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
-
     teacher = db.session.get(Teacher, session['teacher_id'])
     if not teacher:
         session.clear()
@@ -551,11 +518,8 @@ def teacher_settings():
     return render_template('settings.html', teacher=teacher)
 
 @bp.route('/teacher/delete_account', methods=['POST'])
+@login_required
 def delete_account():
-    if not session.get('teacher_id'):
-        flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
-        return redirect(url_for('auth.login'))
-
     password = request.form.get('password', '')
     confirm_text = request.form.get('confirm_text', '')
     teacher = db.session.get(Teacher, session['teacher_id'])
@@ -573,14 +537,7 @@ def delete_account():
         return redirect(url_for('teacher.teacher_settings'))
 
     for quiz in teacher.quizzes:
-        for q in quiz.questions:
-            if q.image_path:
-                filepath = os.path.join(UPLOAD_FOLDER, q.image_path)
-                if os.path.exists(filepath):
-                    try:
-                        os.remove(filepath)
-                    except OSError:
-                        pass
+        remove_quiz_images(quiz)
 
     db.session.delete(teacher)
     db.session.commit()

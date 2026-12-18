@@ -75,10 +75,7 @@ def take_exam(token):
             func.finalize_submission(locked, None)
         flash('زمان آزمون به پایان رسید.', 'err')
         return redirect(url_for('student.take_result', token=token))
-    qids = func.order_of(sub)
-    qmap = {q.id: q for q in quiz.questions}
-    questions = [qmap[qid] for qid in qids if qid in qmap]
-    orig_index = {q.id: i + 1 for i, q in enumerate(quiz.questions)}
+    questions, orig_index = func.ordered_questions(quiz, sub)
     return render_template('exam.html', quiz=quiz, sub=sub, questions=questions, remaining=remaining, orig_index=orig_index)
 
 @bp.route('/take/<token>/submit', methods=['POST'])
@@ -155,12 +152,9 @@ def take_review(token):
         flash('معلم نمایش پاسخ‌ها را غیرفعال کرده است.', 'err')
         return redirect(url_for('student.take_result', token=token))
 
-    qids = func.order_of(sub)
-    qmap = {q.id: q for q in quiz.questions}
-    questions = [qmap[qid] for qid in qids if qid in qmap]
+    questions, orig_index = func.ordered_questions(quiz, sub)
     answers = {a.question_id: a for a in sub.answers}
-    questions_data = list(zip(questions, [answers.get(q.id) for q in questions]))
-    orig_index = {q.id: i + 1 for i, q in enumerate(quiz.questions)}
+    questions_data = [(q, answers.get(q.id)) for q in questions]
     return render_template('student_review.html', quiz=quiz, sub=sub, questions_data=questions_data, orig_index=orig_index)
 
 @bp.route('/take/<token>/finish', methods=['POST'])

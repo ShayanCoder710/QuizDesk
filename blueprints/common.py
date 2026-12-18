@@ -1,6 +1,7 @@
 import os
 import time
-from werkzeug.datastructures import FileStorage
+from functools import wraps
+from flask import flash, redirect, session, url_for
 from extensions import db
 from models import Submission
 from sqlalchemy.exc import DatabaseError
@@ -10,6 +11,15 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'gif'}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get('teacher_id'):
+            flash('لطفاً ابتدا وارد حساب خود شوید.', 'err')
+            return redirect(url_for('auth.login'))
+        return view(*args, **kwargs)
+    return wrapped
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -33,6 +43,20 @@ def save_question_image(file, token, q_index):
         file.save(filepath)
         return filename
     return None
+
+def remove_question_image(image_path):
+    if not image_path:
+        return
+    filepath = os.path.join(UPLOAD_FOLDER, image_path)
+    if os.path.exists(filepath):
+        try:
+            os.remove(filepath)
+        except OSError:
+            pass
+
+def remove_quiz_images(quiz):
+    for question in quiz.questions:
+        remove_question_image(question.image_path)
 
 def lock_submission(sid):
     last_err = None
