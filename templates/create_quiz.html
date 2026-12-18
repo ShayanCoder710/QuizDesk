@@ -125,6 +125,11 @@
     var DRAFT_KEY = {{ draft_key | tojson }};
     var wrap = document.getElementById('questions');
     var countInput = document.getElementById('question_count');
+    var formTitle = document.querySelector('input[name="title"]');
+    var formTime = document.querySelector('input[name="time_limit"]');
+    var formShuffle = document.querySelector('input[name="shuffle"]');
+    var formShowAnswers = document.querySelector('input[name="show_answers"]');
+    var DEFAULT_UPLOAD_TEXT = 'برای انتخاب عکس کلیک کنید';
 
     var toFa = function (n) {
         return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; });
@@ -136,29 +141,29 @@
         });
     };
 
+    function setUploadText(label, html) {
+        label.querySelector('.upload-text').innerHTML = html;
+    }
+
+    function setRemoveImageVisible(index, visible) {
+        var removeBtn = document.getElementById('remove-img-btn-' + index);
+        if (removeBtn) removeBtn.style.display = visible ? '' : 'none';
+    }
+
     window.updateFileName = function(input, labelId) {
         var label = document.getElementById(labelId);
-        var textSpan = label.querySelector('.upload-text');
         var index = input.id.split('-')[1];
-        var removeBtn = document.getElementById('remove-img-btn-' + index);
+        var flagInput = document.getElementById('remove_img_flag_' + index);
 
         if (input.files && input.files.length > 0) {
-            textSpan.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + escHtml(input.files[0].name);
+            setUploadText(label, '<i class="bi bi-check-circle-fill"></i> ' + escHtml(input.files[0].name));
             label.classList.add('file-selected');
-
-            var newFlag = document.getElementById('remove_img_flag_' + index);
-            if (newFlag) newFlag.value = '0';
-            if (removeBtn) removeBtn.style.display = '';
+            if (flagInput) flagInput.value = '0';
+            setRemoveImageVisible(index, true);
         } else {
-            textSpan.textContent = 'برای انتخاب عکس کلیک کنید';
+            setUploadText(label, DEFAULT_UPLOAD_TEXT);
             label.classList.remove('file-selected');
-
-            var flagInput = document.getElementById('remove_img_flag_' + index);
-            if (flagInput && flagInput.dataset.hasOldImage === '1') {
-                if (removeBtn) removeBtn.style.display = '';
-            } else {
-                if (removeBtn) removeBtn.style.display = 'none';
-            }
+            setRemoveImageVisible(index, !!(flagInput && flagInput.dataset.hasOldImage === '1'));
         }
     };
 
@@ -167,11 +172,9 @@
         fileInput.value = '';
 
         var label = document.getElementById('label-' + index);
-        label.querySelector('.upload-text').textContent = 'برای انتخاب عکس کلیک کنید';
+        setUploadText(label, DEFAULT_UPLOAD_TEXT);
         label.classList.remove('file-selected');
-
-        var removeBtn = document.getElementById('remove-img-btn-' + index);
-        if (removeBtn) removeBtn.style.display = 'none';
+        setRemoveImageVisible(index, false);
 
         var flagInput = document.getElementById('remove_img_flag_' + index);
         if (flagInput) flagInput.value = '1';
@@ -303,10 +306,10 @@
 
     var prefill = {{ prefill | tojson }};
 
-    document.querySelector('input[name="title"]').value = prefill.title || '';
-    document.querySelector('input[name="time_limit"]').value = prefill.time_limit || '';
-    if (prefill.show_answers) document.querySelector('input[name="show_answers"]').checked = true;
-    if (prefill.shuffle) document.querySelector('input[name="shuffle"]').checked = true;
+    formTitle.value = prefill.title || '';
+    formTime.value = prefill.time_limit || '';
+    if (prefill.show_answers) formShowAnswers.checked = true;
+    if (prefill.shuffle) formShuffle.checked = true;
 
     {% if questions_data %}
     var existingQuestions = {{ questions_data | tojson }};
@@ -374,27 +377,27 @@
             var b = blocks[k];
             var checked = b.querySelector('input[type=radio]:checked');
             var fi = b.querySelector('input[type="file"]');
-            items.push({
+            var item = {
                 id: b.querySelector('.question-id').value,
                 text: b.querySelector('.q-textarea').value,
-                option1: b.querySelector('.opt-input[name$="_opt1"]').value,
-                option2: b.querySelector('.opt-input[name$="_opt2"]').value,
-                option3: b.querySelector('.opt-input[name$="_opt3"]').value,
-                option4: b.querySelector('.opt-input[name$="_opt4"]').value,
                 correct: checked ? parseInt(checked.value, 10) : 0,
                 score: b.querySelector('.score-input').value,
                 image_path: b.dataset.origImage || '',
                 file: fi && fi.files && fi.files.length > 0 ? fi.files[0] : null,
                 fileName: fi && fi.files && fi.files.length > 0 ? fi.files[0].name : ''
-            });
+            };
+            for (var j = 1; j <= 4; j++) {
+                item['option' + j] = b.querySelector('.opt-input[name$="_opt' + j + '"]').value;
+            }
+            items.push(item);
         }
         return {
             v: 1,
             savedAt: Date.now(),
-            title: document.querySelector('input[name="title"]').value,
-            time_limit: document.querySelector('input[name="time_limit"]').value,
-            shuffle: document.querySelector('input[name="shuffle"]').checked,
-            show_answers: document.querySelector('input[name="show_answers"]').checked,
+            title: formTitle.value,
+            time_limit: formTime.value,
+            shuffle: formShuffle.checked,
+            show_answers: formShowAnswers.checked,
             questions: items
         };
     }
@@ -402,16 +405,12 @@
     function draftHasContent(d) {
         if (!d) return false;
         if (d.title && d.title.trim()) return true;
-        for (var i = 0; i < d.questions.length; i++) {
-            var q = d.questions[i];
-            if (q.text && q.text.trim()) return true;
-            if (q.option1 && q.option1.trim()) return true;
-            if (q.option2 && q.option2.trim()) return true;
-            if (q.option3 && q.option3.trim()) return true;
-            if (q.option4 && q.option4.trim()) return true;
+        return (d.questions || []).some(function (q) {
             if (q.file || q.image_path) return true;
-        }
-        return false;
+            return ['text', 'option1', 'option2', 'option3', 'option4'].some(function (key) {
+                return q[key] && q[key].trim();
+            });
+        });
     }
 
     function persistDraft() {
@@ -434,23 +433,21 @@
     }
 
     function applyDraft(d) {
-        document.querySelector('input[name="title"]').value = d.title || '';
-        document.querySelector('input[name="time_limit"]').value = d.time_limit || '';
-        document.querySelector('input[name="shuffle"]').checked = !!d.shuffle;
-        document.querySelector('input[name="show_answers"]').checked = !!d.show_answers;
+        formTitle.value = d.title || '';
+        formTime.value = d.time_limit || '';
+        formShuffle.checked = !!d.shuffle;
+        formShowAnswers.checked = !!d.show_answers;
         wrap.innerHTML = '';
         var prefills = d.questions.map(function (q) {
-            return {
+            var item = {
                 id: q.id || '',
                 text: q.text || '',
-                option1: q.option1 || '',
-                option2: q.option2 || '',
-                option3: q.option3 || '',
-                option4: q.option4 || '',
                 correct: q.correct ? parseInt(q.correct, 10) : 0,
                 score: (q.score !== undefined && q.score !== null && q.score !== '') ? q.score : 1,
                 image_path: q.image_path || ''
             };
+            for (var j = 1; j <= 4; j++) item['option' + j] = q['option' + j] || '';
+            return item;
         });
         prefills.forEach(function (p) { addQuestion(p); });
         var blocks = wrap.querySelectorAll('.q-block');
@@ -500,49 +497,45 @@
     });
     window.addEventListener('beforeunload', persistDraft);
 
-    document.getElementById('quiz-form').addEventListener('submit', function (e) {
+    function showFieldError(field, message) {
+        alert(message);
+        if (!field) return;
+        field.focus();
+        field.style.borderColor = 'var(--err)';
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    quizForm.addEventListener('submit', function (e) {
         e.preventDefault();
         if (wrap.querySelector('.q-block.collapsing')) {
             setTimeout(function () {
-                var f = document.getElementById('quiz-form');
-                if (f.requestSubmit) f.requestSubmit();
-                else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                if (quizForm.requestSubmit) quizForm.requestSubmit();
+                else quizForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
             }, 450);
             return;
         }
-        var titleInput = document.querySelector('input[name="title"]');
-        var timeInput = document.querySelector('input[name="time_limit"]');
         var blocks = Array.prototype.filter.call(wrap.querySelectorAll('.q-block'), function (b) {
             return !b.classList.contains('collapsing');
         });
 
-        if (!titleInput.value.trim()) {
-            e.preventDefault();
-            alert('لطفاً نام آزمون را وارد کنید.');
-            titleInput.focus();
-            titleInput.style.borderColor = 'var(--err)';
-            titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (!formTitle.value.trim()) {
+            showFieldError(formTitle, 'لطفاً نام آزمون را وارد کنید.');
             return;
         }
 
-        var timeVal = parseInt(timeInput.value);
-        if (!timeInput.value || isNaN(timeVal) || timeVal < 1 || timeVal > 480) {
-            e.preventDefault();
-            alert('زمان پاسخگویی باید عددی بین ۱ تا ۴۸۰ دقیقه باشد.');
-            timeInput.focus();
-            timeInput.style.borderColor = 'var(--err)';
-            timeInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var timeVal = parseInt(formTime.value);
+        if (!formTime.value || isNaN(timeVal) || timeVal < 1 || timeVal > 480) {
+            showFieldError(formTime, 'زمان پاسخگویی باید عددی بین ۱ تا ۴۸۰ دقیقه باشد.');
             return;
         }
 
         if (blocks.length === 0) {
-            e.preventDefault();
             alert('باید حداقل یک سوال به آزمون اضافه کنید.');
             return;
         }
 
-        titleInput.style.borderColor = '';
-        timeInput.style.borderColor = '';
+        formTitle.style.borderColor = '';
+        formTime.style.borderColor = '';
         countInput.value = blocks.length;
 
         for (var k = 0; k < blocks.length; k++) {
@@ -551,19 +544,13 @@
 
             for (var t = 0; t < texts.length; t++) {
                 if (!texts[t].value.trim()) {
-                    e.preventDefault();
-                    alert('لطفاً همه‌ی فیلدهای متنی سوال ' + toFa(k + 1) + ' را پر کنید.');
-                    texts[t].focus();
-                    texts[t].style.borderColor = 'var(--err)';
-                    texts[t].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    showFieldError(texts[t], 'لطفاً همه‌ی فیلدهای متنی سوال ' + toFa(k + 1) + ' را پر کنید.');
                     return;
-                } else {
-                    texts[t].style.borderColor = '';
                 }
+                texts[t].style.borderColor = '';
             }
 
             if (!b.querySelector('input[type=radio]:checked')) {
-                e.preventDefault();
                 alert('لطفاً گزینه صحیح سوال ' + toFa(k + 1) + ' را مشخص کنید.');
                 b.querySelector('.q-block-head').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
@@ -572,15 +559,10 @@
             var scoreInput = b.querySelector('.score-input');
             var scoreVal = parseFloat(scoreInput.value);
             if (isNaN(scoreVal) || scoreVal < 0 || scoreVal > 100) {
-                e.preventDefault();
-                alert('نمره سوال ' + toFa(k + 1) + ' باید عددی بین ۰ تا ۱۰۰ باشد.');
-                scoreInput.focus();
-                scoreInput.style.borderColor = 'var(--err)';
-                scoreInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showFieldError(scoreInput, 'نمره سوال ' + toFa(k + 1) + ' باید عددی بین ۰ تا ۱۰۰ باشد.');
                 return;
-            } else {
-                scoreInput.style.borderColor = '';
             }
+            scoreInput.style.borderColor = '';
         }
 
         if (submitting) return;
