@@ -1,14 +1,17 @@
 import os
 import time
+from datetime import datetime, timedelta
 from functools import wraps
 from flask import flash, redirect, session, url_for
 from extensions import db
-from models import Submission
+from models import Quiz, Submission
 from sqlalchemy.exc import DatabaseError
+import func
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'uploads')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'gif'}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
+ADMIN_USERNAME = 'shayan'
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -85,3 +88,18 @@ def lock_submission(sid):
     if last_err:
         raise last_err
     return None
+
+def finalize_expired_submissions(quiz=None):
+    query = Submission.query.filter(Submission.submitted_at.is_(None))
+    if quiz is not None:
+        query = query.filter(Submission.quiz_id == quiz.id)
+    now = datetime.now()
+    for submission in query.all():
+        quiz_row = quiz if quiz is not None else db.session.get(Quiz, submission.quiz_id)
+        if not quiz_row:
+            continue
+        if now < submission.started_at + timedelta(minutes=quiz_row.time_limit):
+            continue
+        locked = lock_submission(submission.id)
+        if locked is not None and not locked.submitted_at:
+            func.finalize_submission(locked, None)

@@ -1,7 +1,7 @@
 import os
 import secrets
 import shutil
-from datetime import datetime, timedelta
+from datetime import timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, Response
 from flask import current_app
 from sqlalchemy import or_, func as sa_func, case
@@ -9,7 +9,7 @@ from sqlalchemy.orm import joinedload
 from extensions import db
 from models import Teacher, Quiz, Submission, Question, WarningLog
 import func
-from .common import UPLOAD_FOLDER, MAX_IMAGE_SIZE, allowed_file, image_size, save_question_image, lock_submission, login_required, remove_quiz_images, remove_question_image
+from .common import ADMIN_USERNAME, UPLOAD_FOLDER, MAX_IMAGE_SIZE, allowed_file, image_size, save_question_image, login_required, remove_quiz_images, remove_question_image, finalize_expired_submissions
 
 bp = Blueprint('teacher', __name__)
 
@@ -33,6 +33,7 @@ def _quiz_settings(form, fallback_time):
         count = 0
     if not 1 <= count <= 200:
         errors.append('حداقل ۱ و حداکثر ۲۰۰ سوال می‌توان ساخت.')
+        count = 0
 
     return {
         'title': title,
@@ -54,19 +55,16 @@ def _parse_question(index, old=None):
     errors = []
 
     text_length = func.rich_plain_length(text)
-    if not text_length or text_length > 600:
+    if not text_length or text_length > 600 or len(text) > 600:
         errors.append(f'سوال {index + 1}: متن سوال را کامل بنویسید.')
     if any(not option or len(option) > 300 for option in opts):
         errors.append(f'سوال {index + 1}: هر چهار گزینه را کامل بنویسید.')
     if correct_raw not in ('1', '2', '3', '4'):
         errors.append(f'سوال {index + 1}: گزینه صحیح را مشخص کنید.')
-    try:
-        score = float(score_raw)
-        if not 0 <= score <= 100:
-            errors.append(f'سوال {index + 1}: نمره باید بین ۰ تا ۱۰۰ باشد.')
-    except (TypeError, ValueError):
+    score = func.to_float(score_raw)
+    if score is None or not 0 <= score <= 100:
         score = None
-        errors.append(f'سوال {index + 1}: نمره معتبر نیست.')
+        errors.append(f'سوال {index + 1}: نمره باید بین ۰ تا ۱۰۰ باشد.')
     if image_file and image_file.filename:
         if not allowed_file(image_file.filename):
             errors.append(f'سوال {index + 1}: فرمت تصویر مجاز نیست (PNG, JPG, WEBP, GIF).')
@@ -76,7 +74,7 @@ def _parse_question(index, old=None):
     return {
         'index': index,
         'old': old,
-        'old_id': request.form.get(f'{prefix}_id', '').strip(),
+        'old_id': str(old.id) if old else '',
         'text': text,
         'opts': opts,
         'correct': int(correct_raw) if correct_raw in ('1', '2', '3', '4') else (old.correct if old else None),
@@ -121,17 +119,6 @@ def _prefill(title='', time_limit='', shuffle=False, show_answers=False):
         'show_answers': show_answers,
     }
 
-def _finalize_expired_submissions(quiz):
-    now = datetime.now()
-    for submission in quiz.submissions:
-        if submission.submitted_at:
-            continue
-        if submission.started_at + timedelta(minutes=quiz.time_limit) >= now:
-            continue
-        locked = lock_submission(submission.id)
-        if locked is not None and not locked.submitted_at:
-            func.finalize_submission(locked, None)
-
 @bp.route('/panel')
 @login_required
 def panel():
@@ -140,6 +127,7 @@ def panel():
         session.clear()
         flash('حساب شما پیدا نشد. لطفاً دوباره وارد شوید.', 'err')
         return redirect(url_for('auth.login'))
+    finalize_expired_submissions()
     quizzes = db.session.query(Quiz).filter(Quiz.teacher_id == teacher.id).order_by(Quiz.created_at.desc()).options(
         joinedload(Quiz.questions), joinedload(Quiz.submissions)
     ).all()
@@ -221,7 +209,7 @@ def create_quiz():
 @login_required
 def edit_quiz(token):
     quiz = func.owned_quiz_or_404(token)
-    _finalize_expired_submissions(quiz)
+    finalize_expired_submissions(quiz)
 
     finished = any(s.submitted_at for s in quiz.submissions)
     active = any(not s.submitted_at for s in quiz.submissions)
@@ -241,7 +229,7 @@ def edit_quiz(token):
 
         for index in range(settings['count']):
             old_id = request.form.get(f'q{index}_id', '').strip()
-            old = old_questions.get(int(old_id)) if old_id.isdigit() else None
+            old = old_questions.get(func.to_int(old_id))
             question, question_errors = _parse_question(index, old)
             errors.extend(question_errors)
             redisplay.append(_question_display(question))
@@ -310,10 +298,11 @@ def duplicate_quiz(token):
     original_quiz = func.owned_quiz_or_404(token)
 
     new_token = secrets.token_urlsafe(10)
+    copy_suffix = ' (کپی)'
     new_quiz = Quiz(
         teacher_id=session['teacher_id'],
         token=new_token,
-        title=f"{original_quiz.title} (کپی)",
+        title=f"{original_quiz.title[:150 - len(copy_suffix)]}{copy_suffix}",
         time_limit=original_quiz.time_limit,
         shuffle_questions=original_quiz.shuffle_questions,
         show_answers=original_quiz.show_answers
@@ -359,6 +348,7 @@ def duplicate_quiz(token):
 @login_required
 def quiz_detail(token):
     quiz = func.owned_quiz_or_404(token)
+    finalize_expired_submissions(quiz)
     done = [s for s in quiz.submissions if s.submitted_at]
     active = [s for s in quiz.submissions if not s.submitted_at]
     max_score = sum(q.score for q in quiz.questions)
@@ -379,6 +369,7 @@ def delete_quiz(token):
 @login_required
 def quiz_results(token):
     quiz = func.owned_quiz_or_404(token)
+    finalize_expired_submissions(quiz)
     q = Submission.query.filter_by(quiz_id=quiz.id).filter(Submission.submitted_at.isnot(None))
 
     name = (request.args.get('name') or '').strip()
@@ -421,6 +412,7 @@ def quiz_results(token):
 @login_required
 def quiz_results_pdf(token):
     quiz = func.owned_quiz_or_404(token)
+    finalize_expired_submissions(quiz)
     subs = Submission.query.filter_by(quiz_id=quiz.id).filter(Submission.submitted_at.isnot(None)).order_by(Submission.submitted_at.desc()).all()
 
     avg = round(sum(s.score for s in subs) / len(subs), 1) if subs else 0
@@ -472,17 +464,25 @@ def toggle_quiz_lock(token):
 @bp.route('/teacher/submission/<int:sid>')
 @login_required
 def submission_detail(sid):
-    sub = db.session.query(Submission).options(joinedload(Submission.answers)).get(sid)
-    if not sub or not sub.submitted_at:
+    sub = db.session.get(Submission, sid)
+    if not sub:
         abort(404)
     quiz = db.session.get(Quiz, sub.quiz_id)
-    if not quiz or quiz.teacher_id != session.get('teacher_id'):
+    if not quiz:
+        abort(404)
+    if quiz.teacher_id != session.get('teacher_id'):
         abort(403)
+    if not sub.submitted_at:
+        finalize_expired_submissions(quiz)
+        db.session.refresh(sub)
+        if not sub.submitted_at:
+            abort(404)
+    sub = db.session.query(Submission).options(joinedload(Submission.answers)).filter_by(id=sid).one()
     questions, orig_index = func.ordered_questions(quiz, sub)
     answers = {a.question_id: a for a in sub.answers}
     warns = WarningLog.query.filter_by(submission_id=sub.id).order_by(WarningLog.created_at.asc()).all()
-    wrong = sum(1 for a in sub.answers if a.selected and not a.is_correct)
-    blank = sum(1 for a in sub.answers if not a.selected)
+    wrong = sum(1 for a in sub.answers if a.selected in (1, 2, 3, 4) and not a.is_correct)
+    blank = sum(1 for a in sub.answers if a.selected not in (1, 2, 3, 4))
     return render_template('submission_detail.html', sub=sub, quiz=quiz, questions=questions, answers=answers, warns=warns, wrong=wrong, blank=blank, orig_index=orig_index)
 
 @bp.route('/uploads/<filename>')
@@ -515,7 +515,7 @@ def teacher_settings():
             flash('رمز عبور شما با موفقیت تغییر کرد.', 'ok')
             return redirect(url_for('teacher.teacher_settings'))
 
-    return render_template('settings.html', teacher=teacher)
+    return render_template('settings.html', teacher=teacher, admin_username=ADMIN_USERNAME)
 
 @bp.route('/teacher/delete_account', methods=['POST'])
 @login_required
@@ -534,6 +534,10 @@ def delete_account():
 
     if confirm_text.strip() != 'حذف حساب':
         flash('متن تایید نادرست است. باید دقیقاً بنویسید: حذف حساب', 'err')
+        return redirect(url_for('teacher.teacher_settings'))
+
+    if teacher.username == ADMIN_USERNAME:
+        flash('حساب مدیر اصلی قابل حذف نیست.', 'err')
         return redirect(url_for('teacher.teacher_settings'))
 
     for quiz in teacher.quizzes:

@@ -2,12 +2,11 @@ from flask import Flask, request
 from flask.sessions import SecureCookieSessionInterface
 from config import MYSQL_CONFIG, SECRET_KEY
 from extensions import db, csrf
-from models import Quiz, Submission
 from blueprints import BLUEPRINTS
-from blueprints.common import lock_submission
+from blueprints.common import finalize_expired_submissions
 import func
 import os
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 app = Flask(__name__)
 
@@ -62,15 +61,6 @@ def inject_asset_mtime():
 
 for bp in BLUEPRINTS:
     app.register_blueprint(bp)
-
-def finalize_expired_submissions():
-    now = datetime.now()
-    for submission in Submission.query.filter(Submission.submitted_at.is_(None)).all():
-        quiz = db.session.get(Quiz, submission.quiz_id)
-        if quiz and submission.started_at + timedelta(minutes=quiz.time_limit) < now:
-            locked = lock_submission(submission.id)
-            if locked is not None and not locked.submitted_at:
-                func.finalize_submission(locked, None)
 
 with app.app_context():
     db.create_all()

@@ -20,11 +20,6 @@ def take_quiz(token):
                                text='لینک آزمون نامعتبر است یا این آزمون حذف شده است.',
                                back_label='بازگشت به صفحه اصلی', back_url=url_for('auth.index')), 404
 
-    if quiz.is_locked:
-        return render_template('message.html', icon='bi-lock-fill', title='آزمون قفل است',
-                               text='این آزمون در حال حاضر قفل است و امکان شرکت در آن وجود ندارد.',
-                               back_label='بازگشت به صفحه اصلی', back_url=url_for('auth.index')), 403
-
     key = f'take_{token}'
     sid = session.get(key)
     if sid:
@@ -33,6 +28,12 @@ def take_quiz(token):
             if sub.submitted_at:
                 return redirect(url_for('student.take_result', token=token))
             return redirect(url_for('student.take_exam', token=token))
+
+    if quiz.is_locked:
+        return render_template('message.html', icon='bi-lock-fill', title='آزمون قفل است',
+                               text='این آزمون در حال حاضر قفل است و امکان شرکت در آن وجود ندارد.',
+                               back_label='بازگشت به صفحه اصلی', back_url=url_for('auth.index')), 403
+
     if request.method == 'POST':
         first_name = request.form.get('first_name', '').strip()
         last_name = request.form.get('last_name', '').strip()
@@ -96,7 +97,6 @@ def take_submit(token):
         return redirect(url_for('student.take_quiz', token=token))
     deadline = locked.started_at + timedelta(minutes=quiz.time_limit)
     if datetime.now() >= deadline:
-        db.session.rollback()
         func.finalize_submission(locked, None)
         flash('زمان آزمون به پایان رسید.', 'err')
         return redirect(url_for('student.take_result', token=token))

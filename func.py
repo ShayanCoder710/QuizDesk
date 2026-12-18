@@ -4,6 +4,7 @@ import re
 import secrets
 import hashlib
 import hmac
+import math
 import html
 from html.parser import HTMLParser
 from pathlib import Path
@@ -121,6 +122,15 @@ def ordered_questions(quiz, sub):
     original_index = {q.id: i + 1 for i, q in enumerate(quiz.questions)}
     return questions, original_index
 
+def normalize_selected(raw):
+    if raw is None:
+        return 0
+    text = str(raw).strip()
+    if not text or len(text) > 20:
+        return 0
+    value = to_int(text)
+    return value if value in (1, 2, 3, 4) else 0
+
 def finalize_submission(sub, form_data):
     quiz = db.session.get(Quiz, sub.quiz_id)
     qids = order_of(sub)
@@ -138,13 +148,12 @@ def finalize_submission(sub, form_data):
 
         max_score += float(q.score)
 
-        selected = None
+        selected = 0
         if form_data:
             raw = form_data.get(f'answer_{qid}') or form_data.get(f'q_{qid}')
-            if raw and str(raw).strip().isdigit():
-                selected = int(raw)
+            selected = normalize_selected(raw)
 
-        is_correct = (selected == q.correct) if selected else False
+        is_correct = selected == q.correct
         if is_correct:
             total_score += float(q.score)
 
@@ -212,9 +221,10 @@ def to_float(text, default=None):
     if not t:
         return default
     try:
-        return float(t)
+        value = float(t)
     except ValueError:
         return default
+    return value if math.isfinite(value) else default
 
 def jalali_to_gregorian(y, m, d):
     return jdatetime.datetime(int(y), int(m), int(d)).togregorian()
