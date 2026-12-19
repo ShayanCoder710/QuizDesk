@@ -82,6 +82,7 @@
 
     var CSRF_TOKEN = document.querySelector('input[name="csrf_token"]')?.value || '';
     var WARN_URL = '{{ url_for("student.take_warn", token=quiz.token) }}';
+    var ANSWER_URL = '{{ url_for("student.take_answer", token=quiz.token) }}';
     var initialRemaining = {{ remaining | int }};
     var startPerf = performance.now();
     var submitted = false;
@@ -94,6 +95,18 @@
     function render(sec) {
         timerEl.textContent = toFa(pad(Math.floor(sec / 60)) + ':' + pad(sec % 60));
         timerBox.classList.toggle('danger', sec <= 60);
+    }
+
+    function saveAnswer(radio) {
+        if (!radio || submitted) return;
+        var qid = String(radio.name || '').replace('answer_', '');
+        if (!qid) return;
+        var body = new URLSearchParams();
+        body.append('csrf_token', CSRF_TOKEN);
+        body.append('question_id', qid);
+        body.append('selected', radio.value);
+        fetch(ANSWER_URL, { method: 'POST', body: body, keepalive: true })
+            .catch(function () { });
     }
 
     function sendWarn() {
@@ -168,7 +181,10 @@
     }
 
     radios.forEach(function(r) {
-        r.addEventListener('change', updateProgress);
+        r.addEventListener('change', function () {
+            updateProgress();
+            saveAnswer(r);
+        });
     });
 
     updateProgress();

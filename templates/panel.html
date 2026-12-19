@@ -8,7 +8,10 @@
         </a>
         <div class="topbar-actions">
             <a class="btn btn-ghost btn-sm" href="{{ url_for('teacher.teacher_settings') }}">تنظیمات</a>
-            <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.logout') }}">خروج</a>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-ghost btn-sm">خروج</button>
+            </form>
         </div>
     </div>
 </header>

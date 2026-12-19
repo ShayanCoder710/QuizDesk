@@ -534,6 +534,26 @@
     });
     window.addEventListener('beforeunload', persistDraft);
 
+    function showFlashes(messages) {
+        import('{{ url_for("static", filename="js/eggy.js") }}').then(function (mod) {
+            var Eggy = mod.Eggy;
+            var types = { ok: 'info', err: 'error' };
+            messages.forEach(function (item, i) {
+                setTimeout(function () {
+                    Eggy({
+                        position: 'bottom-right',
+                        type: types[item[0]] || 'info',
+                        title: '',
+                        message: escHtml(item[1]),
+                        duration: 10000
+                    });
+                }, i * 300);
+            });
+        }).catch(function () {
+            alert(messages.map(function (item) { return item[1]; }).join('\n'));
+        });
+    }
+
     function showFieldError(field, message) {
         alert(message);
         if (!field) return;
@@ -626,13 +646,23 @@
                 window.location.href = target;
             } else {
                 resp.text().then(function (html) {
-                    document.open();
-                    document.write(html);
-                    document.close();
+                    var match = html.match(/const flashes = (\[[\s\S]*?\]);/);
+                    var messages = [];
+                    if (match) {
+                        try { messages = JSON.parse(match[1]); } catch (err) { messages = []; }
+                    }
+                    if (!messages.length) {
+                        messages = [['err', 'ذخیره آزمون ناموفق بود. لطفاً دوباره تلاش کنید.']];
+                    }
+                    showFlashes(messages);
+                    submitting = false;
+                    if (submitBtn) submitBtn.disabled = false;
                 });
             }
         }).catch(function () {
-            window.location.href = form.action;
+            showFlashes([['err', 'ارتباط با سرور برقرار نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.']]);
+            submitting = false;
+            if (submitBtn) submitBtn.disabled = false;
         });
     });
 

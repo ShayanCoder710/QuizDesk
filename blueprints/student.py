@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 from werkzeug.exceptions import NotFound
 from extensions import db
-from models import Quiz, Question, Submission, WarningLog
+from models import Quiz, Question, Submission, Answer, WarningLog
 from sqlalchemy.orm import joinedload
 import func
 from .common import lock_submission
@@ -49,6 +49,7 @@ def take_quiz(token):
             if not qids:
                 flash('این آزمون هنوز سوالی ندارد.', 'err')
                 return redirect(url_for('student.take_quiz', token=token))
+            db.session.execute(db.select(Quiz).where(Quiz.id == quiz.id).with_for_update())
             if quiz.shuffle_questions:
                 random.shuffle(qids)
             sub = Submission(quiz_id=quiz.id, first_name=first_name, last_name=last_name, class_no=class_no, question_order=json.dumps(qids), started_at=datetime.now())
@@ -102,6 +103,34 @@ def take_submit(token):
         return redirect(url_for('student.take_result', token=token))
     func.finalize_submission(locked, request.form)
     return redirect(url_for('student.take_result', token=token))
+
+@bp.route('/take/<token>/answer', methods=['POST'])
+def take_answer(token):
+    quiz, sub = func.get_take(token)
+    if not quiz or not sub or sub.submitted_at:
+        return {'ok': False}, 400
+    locked = lock_submission(sub.id)
+    if locked is None or locked.submitted_at:
+        db.session.rollback()
+        return {'ok': False}, 400
+    deadline = locked.started_at + timedelta(minutes=quiz.time_limit)
+    if datetime.now() >= deadline:
+        db.session.rollback()
+        return {'ok': False}, 400
+    qid = func.to_int(request.form.get('question_id'))
+    q = next((item for item in quiz.questions if item.id == qid), None)
+    if q is None:
+        db.session.rollback()
+        return {'ok': False}, 400
+    selected = func.normalize_selected(request.form.get('selected'))
+    answer = Answer.query.filter_by(submission_id=locked.id, question_id=q.id).first()
+    if answer is None:
+        answer = Answer(submission_id=locked.id, question_id=q.id)
+        db.session.add(answer)
+    answer.selected = selected
+    answer.is_correct = selected == q.correct
+    db.session.commit()
+    return {'ok': True}
 
 @bp.route('/take/<token>/warn', methods=['POST'])
 def take_warn(token):

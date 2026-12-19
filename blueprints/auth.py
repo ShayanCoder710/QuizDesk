@@ -26,8 +26,8 @@ def register():
             errors.append('نام باید بین ۲ تا ۸۰ حرف باشد.')
         if not (3 <= len(username) <= 32):
             errors.append('نام کاربری باید بین ۳ تا ۳۲ حرف باشد.')
-        if len(password) < 6:
-            errors.append('رمز عبور باید حداقل ۶ حرف باشد.')
+        if not (6 <= len(password) <= func.PASSWORD_MAX_LENGTH):
+            errors.append(f'رمز عبور باید بین ۶ تا {func.PASSWORD_MAX_LENGTH} حرف باشد.')
         if password != confirm:
             errors.append('تکرار رمز عبور یکسان نیست.')
         if not errors and Teacher.query.filter_by(username=username).first():
@@ -66,7 +66,7 @@ def login():
         flash('نام کاربری یا رمز عبور اشتباه است.', 'err')
     return render_template('login.html')
 
-@bp.route('/logout')
+@bp.route('/logout', methods=['POST'])
 def logout():
     session.clear()
     flash('با موفقیت خارج شدید.', 'ok')

@@ -69,6 +69,7 @@ def rich_plain_length(raw_html):
     return len(re.sub(r'<[^>]+>', '', raw_html or '').strip())
 
 PBKDF2_ITERATIONS = 600000
+PASSWORD_MAX_LENGTH = 128
 
 def hash_password(password):
     salt = secrets.token_hex(16)
@@ -76,6 +77,8 @@ def hash_password(password):
     return f'pbkdf2${PBKDF2_ITERATIONS}${salt}${hashed}'
 
 def verify_password(password, stored):
+    if not isinstance(password, str) or len(password) > PASSWORD_MAX_LENGTH:
+        return False
     parts = stored.split('$')
     if len(parts) == 4 and parts[0] == 'pbkdf2':
         try:
@@ -136,7 +139,9 @@ def finalize_submission(sub, form_data):
     qids = order_of(sub)
     qmap = {q.id: q for q in quiz.questions}
 
+    saved = {a.question_id: a.selected for a in Answer.query.filter_by(submission_id=sub.id).all()}
     Answer.query.filter_by(submission_id=sub.id).delete()
+    db.session.flush()
 
     total_score = 0.0
     max_score = 0.0
@@ -148,10 +153,11 @@ def finalize_submission(sub, form_data):
 
         max_score += float(q.score)
 
-        selected = 0
         if form_data:
             raw = form_data.get(f'answer_{qid}') or form_data.get(f'q_{qid}')
             selected = normalize_selected(raw)
+        else:
+            selected = normalize_selected(saved.get(qid))
 
         is_correct = selected == q.correct
         if is_correct:

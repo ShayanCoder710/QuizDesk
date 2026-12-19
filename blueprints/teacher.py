@@ -78,6 +78,7 @@ def _parse_question(index, old=None):
         'text': text,
         'opts': opts,
         'correct': int(correct_raw) if correct_raw in ('1', '2', '3', '4') else (old.correct if old else None),
+        'remove_image': request.form.get(f'{prefix}_remove_image') == '1',
         'score': score,
         'score_display': score if score is not None else score_raw,
         'image_file': image_file,
@@ -90,6 +91,7 @@ def _question_display(question):
         'id': question['old_id'],
         'text': question['text'],
         'image_path': old.image_path if old else None,
+        'remove_image': question.get('remove_image', False),
         'option1': question['opts'][0],
         'option2': question['opts'][1],
         'option3': question['opts'][2],
@@ -245,6 +247,15 @@ def edit_quiz(token):
                 questions_data=redisplay,
                 prefill=_prefill(settings['title'], settings['raw_time'], settings['shuffle'], settings['show_answers']),
             )
+
+        db.session.execute(db.select(Quiz).where(Quiz.id == quiz.id).with_for_update())
+        busy = db.session.execute(
+            db.select(Submission.id).where(Submission.quiz_id == quiz.id).with_for_update()
+        ).first()
+        if busy is not None:
+            db.session.rollback()
+            flash('دانش‌آموزی آزمون را شروع کرده است. ویرایش امکان‌پذیر نیست.', 'err')
+            return redirect(url_for('teacher.quiz_detail', token=token))
 
         quiz.title = settings['title']
         quiz.time_limit = settings['minutes']
@@ -505,8 +516,8 @@ def teacher_settings():
 
         if not func.verify_password(current_password, teacher.password_hash):
             flash('رمز عبور فعلی اشتباه است.', 'err')
-        elif len(new_password) < 6:
-            flash('رمز عبور جدید باید حداقل ۶ حرف باشد.', 'err')
+        elif not (6 <= len(new_password) <= func.PASSWORD_MAX_LENGTH):
+            flash(f'رمز عبور جدید باید بین ۶ تا {func.PASSWORD_MAX_LENGTH} حرف باشد.', 'err')
         elif new_password != confirm_password:
             flash('تکرار رمز عبور جدید یکسان نیست.', 'err')
         else:
